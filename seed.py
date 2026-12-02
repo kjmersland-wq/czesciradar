@@ -398,6 +398,10 @@ def build(db_path: Path = DB_PATH, updated: str | None = None) -> Path:
              original, seed_url(st, title), "seed", updated),
         )
 
+    # modeller godkjent via process_suggestions.py overlever en ny seed
+    from process_suggestions import apply_accepted
+    apply_accepted(con)
+
     con.commit()
     con.close()
     return db_path

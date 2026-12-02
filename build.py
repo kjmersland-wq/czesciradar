@@ -421,6 +421,10 @@ def main() -> None:
         sm.append(f"  <url><loc>{SITE_URL}{path}</loc><lastmod>{d['updated']}</lastmod>"
                   f"<changefreq>daily</changefreq><priority>{prio}</priority></url>")
     sm.append("</urlset>")
+    # slug-eksport for /api/suggest-model (finnes modellen allerede?)
+    write(DIST / "models.json", json.dumps(
+        [{"slug": m["slug"], "brand": m["brand"]["name"], "name": m["name"]} for m in models],
+        ensure_ascii=False, separators=(",", ":")))
     write(DIST / "sitemap.xml", "\n".join(sm) + "\n")
     if DEMO:  # eksempeldata: hold siden ute av søkemotorer til DEMO_DATA=0
         write(DIST / "robots.txt", "User-agent: *\nDisallow: /\n")

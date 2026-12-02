@@ -73,3 +73,15 @@ og `og/model/<slug>.png` (1200×630) for hver modellside. Slagord: **«Cena za s
 ## Ekte tilbudsdata
 `python import_offers.py data/offers.csv --dry-run` validerer og viser enhetspris; `--replace` bytter ut eksempeldata. Mal: `data/offers.example.csv`.
 Nattjobben kjører `python fetch_prices.py && python build.py`: `fetch_prices.py` henter Awin-feeden (`AWIN_FEED_URL`, GitHub-secret; tom = hoppes over) og lagrer rader med `source='awin'`. Test lokalt uten nettverk: `python fetch_prices.py --sample`. Manuelt CSV-import via `import_offers.py` fungerer fortsatt. Env `CONTACT_EMAIL` vises på kontakt- og personvernsiden.
+
+
+## Modellforslag ("Brakuje Twojego modelu?")
+
+1. Skjemaet (forsiden under søk uten treff, nederst på siden, lenke i footeren) sender `fetch('/api/suggest-model')`.
+2. `functions/api/suggest-model.js` (Cloudflare Pages Function) validerer (lengde, lenker/HTML, honeypot), sjekker `/models.json` (eksport av alle modeller fra `build.py`)
+   og svarer med lenke hvis modellen finnes. Ellers opprettes et GitHub Issue med label `model-suggestion`.
+   E-post lagres **aldri** i Issuet (kan være offentlig); den lagres kun hvis du binder en Cloudflare KV `SUGGESTION_EMAILS` (valgfritt).
+3. `process_suggestions.py` (kjører først i nattjobben og når et Issue får `approved-model`) validerer, kobler modellen til riktig `compatible_group`
+   (nøkkelord: S8 → S8-gruppene, Q Revo → Q Revo-gruppene, ellers merkets standardgrupper), legger den i `data/parts.db`, kommenterer og lukker Issuet.
+   Ingen koblingsmulighet (f.eks. Ecovacs) → label `needs-review`, Issuet blir åpent. Godkjente modeller lagres i `data/accepted_models.json`, så `python seed.py` ikke sletter dem.
+   Test lokalt: `python process_suggestions.py --dry-run` (krever `GITHUB_TOKEN` + `GITHUB_REPO`).

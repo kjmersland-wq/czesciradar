@@ -29,7 +29,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon-16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
-  <link rel="stylesheet" href="/assets/style.css?v=487b4ede">
+  <link rel="stylesheet" href="/assets/style.css?v=ff873852">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "description": "Por\u00f3wnywarka cen cz\u0119\u015bci do robot\u00f3w sprz\u0105taj\u0105cych \u2013 cena za sztuk\u0119, PLN i EUR.", "image": "https://czesciradar.com/assets/og/default.png", "inLanguage": "pl-PL", "name": "Cz\u0119\u015bciRadar", "publisher": {"@type": "Organization", "logo": {"@type": "ImageObject", "height": 512, "url": "https://czesciradar.com/assets/icons/icon-512.png", "width": 512}, "name": "Cz\u0119\u015bciRadar", "url": "https://czesciradar.com/"}, "url": "https://czesciradar.com/"}</script></head>
 <body class="home">
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -1189,10 +1189,38 @@
     <span class="mc-link"><span class="i-pl">Zobacz części i ceny →</span><span class="i-en">See parts &amp; prices →</span></span>
   </div>
 </a>    </div>
-    <p class="empty" id="no-results" hidden>
-      <span class="i-pl">Nie znaleziono modelu. Spróbuj np. „S8”, „L20” lub „j7+”.</span>
-      <span class="i-en">No model found. Try “S8”, “L20” or “j7+”.</span>
-    </p>
+    <div class="empty no-results" id="no-results" hidden>
+      <p>
+        <span class="i-pl">Nie znaleziono modelu. Spróbuj np. „S8”, „L20” lub „j7+” – albo zgłoś go poniżej.</span>
+        <span class="i-en">No model found. Try “S8”, “L20” or “j7+” – or suggest it below.</span>
+      </p>
+      <div class="suggest-box" data-suggest-box>
+  <h3><span class="i-pl">Brakuje Twojego modelu?</span><span class="i-en">Is your model missing?</span></h3>
+  <p class="suggest-lead"><span class="i-pl">Zgłoś go, a dodamy go automatycznie w 24h!</span><span class="i-en">Send it in and we will add it automatically within 24h!</span></p>
+  <form class="suggest-form" method="post" action="/api/suggest-model" novalidate>
+    <div class="suggest-row">
+      <label for="nr-brand"><span class="i-pl">Marka</span><span class="i-en">Brand</span></label>
+      <select id="nr-brand" name="brand" required>
+<option value="Roborock">Roborock</option><option value="Dreame">Dreame</option><option value="Xiaomi">Xiaomi</option><option value="iRobot">iRobot</option><option value="Ecovacs">Ecovacs</option>        <option value="Annet" data-pl="Inna" data-en="Other">Inna</option>
+      </select>
+    </div>
+    <div class="suggest-row">
+      <label for="nr-model"><span class="i-pl">Dokładna nazwa modelu</span><span class="i-en">Exact model name</span></label>
+      <input id="nr-model" name="model" type="text" required minlength="2" maxlength="60" autocomplete="off"
+             placeholder="np. Q Revo MaxV" data-ph-pl="np. Q Revo MaxV" data-ph-en="e.g. Q Revo MaxV">
+    </div>
+    <div class="suggest-row">
+      <label for="nr-email"><span class="i-pl">E-mail (opcjonalnie)</span><span class="i-en">Email (optional)</span></label>
+      <input id="nr-email" name="email" type="email" maxlength="120" autocomplete="email"
+             placeholder="napiszemy, gdy strona będzie gotowa" data-ph-pl="napiszemy, gdy strona będzie gotowa" data-ph-en="we'll tell you when it is ready">
+      <small><span class="i-pl">Tylko po to, by dać Ci znać. Nie publikujemy go.</span><span class="i-en">Only used to notify you. Never published.</span></small>
+    </div>
+    <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    <button class="btn-buy suggest-btn" type="submit"><span class="i-pl">Zgłoś model</span><span class="i-en">Submit model</span></button>
+    <p class="suggest-msg" role="status" aria-live="polite" hidden></p>
+  </form>
+</div>
+    </div>
   </div>
 </section>
 
@@ -1345,6 +1373,34 @@
     </div>
   </div>
 </section>
+<section class="section section-alt" id="zglos-model">
+  <div class="wrap"><div class="suggest-box" data-suggest-box>
+  <h3><span class="i-pl">Brakuje Twojego modelu?</span><span class="i-en">Is your model missing?</span></h3>
+  <p class="suggest-lead"><span class="i-pl">Zgłoś go, a dodamy go automatycznie w 24h!</span><span class="i-en">Send it in and we will add it automatically within 24h!</span></p>
+  <form class="suggest-form" method="post" action="/api/suggest-model" novalidate>
+    <div class="suggest-row">
+      <label for="bt-brand"><span class="i-pl">Marka</span><span class="i-en">Brand</span></label>
+      <select id="bt-brand" name="brand" required>
+<option value="Roborock">Roborock</option><option value="Dreame">Dreame</option><option value="Xiaomi">Xiaomi</option><option value="iRobot">iRobot</option><option value="Ecovacs">Ecovacs</option>        <option value="Annet" data-pl="Inna" data-en="Other">Inna</option>
+      </select>
+    </div>
+    <div class="suggest-row">
+      <label for="bt-model"><span class="i-pl">Dokładna nazwa modelu</span><span class="i-en">Exact model name</span></label>
+      <input id="bt-model" name="model" type="text" required minlength="2" maxlength="60" autocomplete="off"
+             placeholder="np. Q Revo MaxV" data-ph-pl="np. Q Revo MaxV" data-ph-en="e.g. Q Revo MaxV">
+    </div>
+    <div class="suggest-row">
+      <label for="bt-email"><span class="i-pl">E-mail (opcjonalnie)</span><span class="i-en">Email (optional)</span></label>
+      <input id="bt-email" name="email" type="email" maxlength="120" autocomplete="email"
+             placeholder="napiszemy, gdy strona będzie gotowa" data-ph-pl="napiszemy, gdy strona będzie gotowa" data-ph-en="we'll tell you when it is ready">
+      <small><span class="i-pl">Tylko po to, by dać Ci znać. Nie publikujemy go.</span><span class="i-en">Only used to notify you. Never published.</span></small>
+    </div>
+    <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    <button class="btn-buy suggest-btn" type="submit"><span class="i-pl">Zgłoś model</span><span class="i-en">Submit model</span></button>
+    <p class="suggest-msg" role="status" aria-live="polite" hidden></p>
+  </form>
+</div></div>
+</section>
 <script type="application/json" id="models-data">[{"accent": "#e0383e", "brand": "Roborock", "brandSlug": "roborock", "name": "S8 Pro Ultra", "pop": 98, "slug": "roborock-s8-pro-ultra", "year": 2023}, {"accent": "#e0383e", "brand": "Roborock", "brandSlug": "roborock", "name": "Q Revo", "pop": 92, "slug": "roborock-q-revo", "year": 2023}, {"accent": "#e0383e", "brand": "Roborock", "brandSlug": "roborock", "name": "S8", "pop": 90, "slug": "roborock-s8", "year": 2023}, {"accent": "#e0383e", "brand": "Roborock", "brandSlug": "roborock", "name": "Q7 Max", "pop": 88, "slug": "roborock-q7-max", "year": 2022}, {"accent": "#e0383e", "brand": "Roborock", "brandSlug": "roborock", "name": "S7 MaxV Ultra", "pop": 86, "slug": "roborock-s7-maxv-ultra", "year": 2022}, {"accent": "#e0383e", "brand": "Roborock", "brandSlug": "roborock", "name": "S7", "pop": 84, "slug": "roborock-s7", "year": 2021}, {"accent": "#e0383e", "brand": "Roborock", "brandSlug": "roborock", "name": "Q5 Pro", "pop": 75, "slug": "roborock-q5-pro", "year": 2023}, {"accent": "#12a4b0", "brand": "Dreame", "brandSlug": "dreame", "name": "L20 Ultra", "pop": 94, "slug": "dreame-l20-ultra", "year": 2024}, {"accent": "#12a4b0", "brand": "Dreame", "brandSlug": "dreame", "name": "L10s Ultra", "pop": 91, "slug": "dreame-l10s-ultra", "year": 2022}, {"accent": "#12a4b0", "brand": "Dreame", "brandSlug": "dreame", "name": "X40 Ultra", "pop": 89, "slug": "dreame-x40-ultra", "year": 2024}, {"accent": "#12a4b0", "brand": "Dreame", "brandSlug": "dreame", "name": "D10 Plus", "pop": 72, "slug": "dreame-d10-plus", "year": 2022}, {"accent": "#ff6900", "brand": "Xiaomi", "brandSlug": "xiaomi", "name": "Robot Vacuum X10+", "pop": 87, "slug": "xiaomi-robot-vacuum-x10-plus", "year": 2022}, {"accent": "#ff6900", "brand": "Xiaomi", "brandSlug": "xiaomi", "name": "Robot Vacuum X20+", "pop": 80, "slug": "xiaomi-robot-vacuum-x20-plus", "year": 2024}, {"accent": "#ff6900", "brand": "Xiaomi", "brandSlug": "xiaomi", "name": "Robot Vacuum S10+", "pop": 78, "slug": "xiaomi-robot-vacuum-s10-plus", "year": 2023}, {"accent": "#ff6900", "brand": "Xiaomi", "brandSlug": "xiaomi", "name": "Robot Vacuum E10", "pop": 68, "slug": "xiaomi-robot-vacuum-e10", "year": 2022}, {"accent": "#3f6fd1", "brand": "iRobot", "brandSlug": "irobot", "name": "Roomba j7+", "pop": 85, "slug": "irobot-roomba-j7-plus", "year": 2021}, {"accent": "#3f6fd1", "brand": "iRobot", "brandSlug": "irobot", "name": "Roomba i7+", "pop": 79, "slug": "irobot-roomba-i7-plus", "year": 2019}, {"accent": "#3f6fd1", "brand": "iRobot", "brandSlug": "irobot", "name": "Roomba Combo j9+", "pop": 70, "slug": "irobot-roomba-combo-j9-plus", "year": 2023}]</script>
 </main>
 
@@ -1371,6 +1427,7 @@
     <div>
       <h4><span class="i-pl">Ważne informacje</span><span class="i-en">Good to know</span></h4>
       <ul class="foot-list">
+        <li class="foot-suggest"><a href="/#zglos-model"><span class="i-pl">Brakuje Twojego modelu? Zgłoś go, a dodamy go automatycznie w 24h!</span><span class="i-en">Is your model missing? Send it in and we will add it automatically within 24h!</span></a></li>
         <li><span class="i-pl">Zawsze sprawdź numer modelu i kod części w ofercie przed zakupem.</span><span class="i-en">Always check your model number and the part code in the listing before buying.</span></li>
         <li><span class="i-pl">Kurs przeliczeniowy: 1&nbsp;€ = 4,30&nbsp;zł. Aktualizacja danych: 2 grudnia 2026.</span><span class="i-en">Conversion rate: €1 = PLN 4,30. Data updated: 2026-12-02.</span></li>
       </ul>
@@ -1383,6 +1440,6 @@
     </div>
   </div>
 </footer>
-<script src="/assets/app.js?v=487b4ede" defer></script>
+<script src="/assets/app.js?v=ff873852" defer></script>
 </body>
 </html>

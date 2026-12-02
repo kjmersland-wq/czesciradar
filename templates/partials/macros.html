@@ -57,7 +57,7 @@
     {{ svg.robot(m.brand.slug) }}
   </div>
   <div class="mc-body">
-    <h3>{{ m.name }} <span class="yr">{{ m.year }}</span></h3>
+    <h3>{{ m.name }} {% if m.year %}<span class="yr">{{ m.year }}</span>{% endif %}</h3>
     <span class="mc-cap"><span class="i-pl">Od … zł za sztukę</span><span class="i-en">From … PLN per piece</span></span>
     <ul class="mc-parts">
       {% for p in m.best_by_part %}
@@ -87,4 +87,36 @@
     </div>
   </div>
 </a>
+{%- endmacro %}
+
+
+{#- Skjema: foreslå manglende modell (uid må være unik per side) -#}
+{% macro suggest_form(uid) -%}
+<div class="suggest-box" data-suggest-box>
+  <h3>{{ t('Brakuje Twojego modelu?', 'Is your model missing?') }}</h3>
+  <p class="suggest-lead">{{ t('Zgłoś go, a dodamy go automatycznie w 24h!', 'Send it in and we will add it automatically within 24h!') }}</p>
+  <form class="suggest-form" method="post" action="/api/suggest-model" novalidate>
+    <div class="suggest-row">
+      <label for="{{ uid }}-brand"><span class="i-pl">Marka</span><span class="i-en">Brand</span></label>
+      <select id="{{ uid }}-brand" name="brand" required>
+        {% for b in ['Roborock','Dreame','Xiaomi','iRobot','Ecovacs'] %}<option value="{{ b }}">{{ b }}</option>{% endfor %}
+        <option value="Annet" data-pl="Inna" data-en="Other">Inna</option>
+      </select>
+    </div>
+    <div class="suggest-row">
+      <label for="{{ uid }}-model"><span class="i-pl">Dokładna nazwa modelu</span><span class="i-en">Exact model name</span></label>
+      <input id="{{ uid }}-model" name="model" type="text" required minlength="2" maxlength="60" autocomplete="off"
+             placeholder="np. Q Revo MaxV" data-ph-pl="np. Q Revo MaxV" data-ph-en="e.g. Q Revo MaxV">
+    </div>
+    <div class="suggest-row">
+      <label for="{{ uid }}-email"><span class="i-pl">E-mail (opcjonalnie)</span><span class="i-en">Email (optional)</span></label>
+      <input id="{{ uid }}-email" name="email" type="email" maxlength="120" autocomplete="email"
+             placeholder="napiszemy, gdy strona będzie gotowa" data-ph-pl="napiszemy, gdy strona będzie gotowa" data-ph-en="we'll tell you when it is ready">
+      <small><span class="i-pl">Tylko po to, by dać Ci znać. Nie publikujemy go.</span><span class="i-en">Only used to notify you. Never published.</span></small>
+    </div>
+    <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    <button class="btn-buy suggest-btn" type="submit"><span class="i-pl">Zgłoś model</span><span class="i-en">Submit model</span></button>
+    <p class="suggest-msg" role="status" aria-live="polite" hidden></p>
+  </form>
+</div>
 {%- endmacro %}

@@ -23,6 +23,37 @@
   var qsLang = new URLSearchParams(location.search).get("lang");
   applyLang(qsLang || store.get("lang") || "pl");
 
+  /* ---------------- skjema: foreslå manglende modell ---------------- */
+  $$(".suggest-form").forEach(function (form) {
+    var msg = $(".suggest-msg", form), btn = $(".suggest-btn", form), busy = false;
+    var T = {
+      pl: { wait: "Wysyłam…", fail: "Nie udało się wysłać zgłoszenia. Spróbuj ponownie za chwilę.", net: "Brak połączenia. Spróbuj ponownie.", exists: "Ten model już jest na stronie: ", open: "otwórz stronę", model: "Wpisz dokładną nazwę modelu (2–60 znaków)." },
+      en: { wait: "Sending…", fail: "Could not send your suggestion. Please try again shortly.", net: "No connection. Please try again.", exists: "This model is already on the site: ", open: "open its page", model: "Enter the exact model name (2–60 characters)." }
+    };
+    function show(text, err, href, linkText) {
+      msg.textContent = text;
+      if (href) { msg.appendChild(document.createElement("br")); var a = document.createElement("a"); a.href = href; a.textContent = linkText; msg.appendChild(a); }
+      msg.classList.toggle("is-error", !!err); msg.hidden = false;
+    }
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (busy) return;
+      var data = { brand: form.brand.value, model: form.model.value.trim(), email: form.email.value.trim(), website: form.website.value };
+      if (data.model.length < 2 || data.model.length > 60) { show(T[lang].model, true); form.model.focus(); return; }
+      busy = true; btn.disabled = true; show(T[lang].wait, false);
+      fetch("/api/suggest-model", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          var j = res.j || {};
+          if (res.ok && j.status === "exists" && j.url) { show(T[lang].exists, false, j.url, T[lang].open); return; }
+          if (res.ok) { show(j.message_pl && lang === "pl" ? j.message_pl : (j.message_en || j.message_pl), false); form.reset(); return; }
+          show((lang === "pl" ? j.message_pl : j.message_en) || T[lang].fail, true);
+        })
+        .catch(function () { show(T[lang].net, true); })
+        .then(function () { busy = false; btn.disabled = false; });
+    });
+  });
+
   /* ---------------- forsiden: søk + merkefilter ---------------- */
   var grid = $("#model-grid");
   if (grid) initHome();
@@ -84,6 +115,7 @@
         c.hidden = !ok; if (ok) n++;
       });
       none.hidden = n > 0;
+      var sm = $("#nr-model"); if (!none.hidden && sm && !sm.value && input.value.trim()) sm.value = input.value.trim().slice(0, 60);
       var filtered = !!(brand || q);
       reset.hidden = !filtered;
       count.textContent = lang === "en" ? n + " of " + cards.length + " models" : n + " z " + cards.length + " modeli";

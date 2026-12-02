@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% import "partials/svgs.html" as svg %}
-{% from "partials/macros.html" import t, model_card, deal_card %}
+{% from "partials/macros.html" import t, model_card, deal_card, suggest_form %}
 
 {% block main %}
 <section class="hero">
@@ -73,10 +73,13 @@
     <div class="model-grid" id="model-grid">
       {% for m in models %}{{ model_card(m) }}{% endfor %}
     </div>
-    <p class="empty" id="no-results" hidden>
-      <span class="i-pl">Nie znaleziono modelu. Spróbuj np. „S8”, „L20” lub „j7+”.</span>
-      <span class="i-en">No model found. Try “S8”, “L20” or “j7+”.</span>
-    </p>
+    <div class="empty no-results" id="no-results" hidden>
+      <p>
+        <span class="i-pl">Nie znaleziono modelu. Spróbuj np. „S8”, „L20” lub „j7+” – albo zgłoś go poniżej.</span>
+        <span class="i-en">No model found. Try “S8”, “L20” or “j7+” – or suggest it below.</span>
+      </p>
+      {{ suggest_form('nr') }}
+    </div>
   </div>
 </section>
 
@@ -143,6 +146,9 @@
       </table>
     </div>
   </div>
+</section>
+<section class="section section-alt" id="zglos-model">
+  <div class="wrap">{{ suggest_form('bt') }}</div>
 </section>
 <script type="application/json" id="models-data">{{ models_json|tojson }}</script>
 {% endblock %}

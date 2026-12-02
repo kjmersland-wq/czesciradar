@@ -4,9 +4,12 @@ on:
   schedule:
     - cron: "0 3 * * *"   # hver natt kl. 03:00 UTC
   workflow_dispatch: {}
+  issues:
+    types: [labeled]   # kjører også når du setter labelen approved-model på et Issue
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: nightly-update
@@ -14,6 +17,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'issues' || github.event.label.name == 'approved-model'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,6 +32,13 @@ jobs:
 
       - name: Unit tests
         run: python -m unittest discover -s tests -v
+
+      - name: Process model suggestions (GitHub Issues)
+        run: python process_suggestions.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPO: ${{ github.repository }}
+          SITE_URL: ${{ vars.SITE_URL }}
 
       - name: Fetch prices + build site
         run: python fetch_prices.py && python build.py

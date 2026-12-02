@@ -25,3 +25,10 @@ Legg ALDRI IBAN, PESEL eller skattenummer i repoet, i `.env`, i GitHub eller Clo
 ## 5. SEO
 - [ ] Google Search Console + Bing Webmaster: legg til `https://czesciradar.com/sitemap.xml`
 - [ ] Test deling: Facebook Sharing Debugger, LinkedIn Post Inspector, X card preview
+
+## Modellforslag – Cloudflare Pages → Settings → Variables and Secrets (Production)
+- [ ] `GITHUB_TOKEN` (type **Secret**): fine-grained token, kun repoet `czesciradar`, permission **Issues: Read and write**
+- [ ] `GITHUB_REPO` (type Text): `kjmersland-wq/czesciradar`
+- [ ] Opprett labels i GitHub: `model-suggestion`, `approved-model`, `needs-review`
+- [ ] (Valgfritt) KV namespace bundet som `SUGGESTION_EMAILS` hvis du vil lagre e-post privat
+- [ ] (Anbefalt) Cloudflare → Security → WAF → Rate limiting rule for `/api/suggest-model` (f.eks. 5 forespørsler/min per IP)
