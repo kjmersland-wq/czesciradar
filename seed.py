@@ -13,6 +13,9 @@ from __future__ import annotations
 import sqlite3
 from datetime import date
 from pathlib import Path
+from urllib.parse import quote_plus
+
+from parser import CurrencyConverter, parse_pack, unit_price
 
 ROOT = Path(__file__).resolve().parent
 DB_PATH = ROOT / "data" / "parts.db"
@@ -38,69 +41,72 @@ BRANDS = [
 # --------------------------------------------------------------------------
 PART_TYPES = [
     # key, filter_group, name_pl, name_en, plural_pl, plural_en, order
-    ("hepa", "hepa", "Filtr HEPA", "HEPA filter", "Filtry HEPA", "HEPA filters", 1),
-    ("dust_bag", "bag", "Worek na kurz", "Dust bag", "Worki na kurz", "Dust bags", 2),
-    ("main_brush", "brush", "Szczotka główna", "Main brush", "Szczotki główne", "Main brushes", 3),
-    ("side_brush", "brush", "Szczotka boczna", "Side brush", "Szczotki boczne", "Side brushes", 4),
-    ("mop_pad", "mop", "Nakładka mop", "Mop pad", "Nakładki mop", "Mop pads", 5),
+    ("hepa", "hepa", "Filtr HEPA", "HEPA filter", "Filtry HEPA", "HEPA filters", "Zatrzymuje drobny kurz i alergeny; wymieniaj co 2–3 miesiące.", 1),
+    ("dust_bag", "bag", "Worek na kurz", "Dust bag", "Worki na kurz", "Dust bags", "Worek w stacji opróżniającej; wymieniaj, gdy jest pełny (zwykle co 6–8 tygodni).", 2),
+    ("main_brush", "brush", "Szczotka główna", "Main brush", "Szczotki główne", "Main brushes", "Główna rolka z gumowymi lamelami, która zbiera brud z podłogi.", 3),
+    ("side_brush", "brush", "Szczotka boczna", "Side brush", "Szczotki boczne", "Side brushes", "Trójramienna szczotka zamiatająca brud w stronę szczotki głównej; zużywa się najszybciej.", 4),
+    ("mop_pad", "mop", "Nakładka mop", "Mop pad", "Nakładki mop", "Mop pads", "Mikrofibrowa nakładka do mycia podłóg; pierz lub wymieniaj regularnie.", 5),
 ]
 
 # --------------------------------------------------------------------------
 # Models (16)
 # --------------------------------------------------------------------------
 MODELS = [
-    # slug, brand, name, year, has_dock, popularity
-    ("roborock-s8-pro-ultra", "roborock", "S8 Pro Ultra", 2023, 1, 98),
-    ("roborock-s8", "roborock", "S8", 2023, 0, 90),
-    ("roborock-s7-maxv-ultra", "roborock", "S7 MaxV Ultra", 2022, 1, 86),
-    ("roborock-q-revo", "roborock", "Q Revo", 2023, 1, 92),
-    ("roborock-q7-max", "roborock", "Q7 Max", 2022, 0, 88),
-    ("dreame-l20-ultra", "dreame", "L20 Ultra", 2024, 1, 94),
-    ("dreame-l10s-ultra", "dreame", "L10s Ultra", 2022, 1, 91),
-    ("dreame-x40-ultra", "dreame", "X40 Ultra", 2024, 1, 89),
-    ("dreame-d10-plus", "dreame", "D10 Plus", 2022, 1, 72),
-    ("xiaomi-robot-vacuum-x10-plus", "xiaomi", "Robot Vacuum X10+", 2022, 1, 87),
-    ("xiaomi-robot-vacuum-s10-plus", "xiaomi", "Robot Vacuum S10+", 2023, 1, 78),
-    ("xiaomi-robot-vacuum-x20-plus", "xiaomi", "Robot Vacuum X20+", 2024, 1, 80),
-    ("irobot-roomba-j7-plus", "irobot", "Roomba j7+", 2021, 1, 85),
-    ("irobot-roomba-i7-plus", "irobot", "Roomba i7+", 2019, 1, 79),
-    ("irobot-roomba-j9-plus", "irobot", "Roomba j9+", 2023, 1, 70),
-    ("irobot-roomba-i5-plus", "irobot", "Roomba i5+", 2021, 1, 66),
+    # slug, brand, name, series, year, has_dock, popularity
+    ("roborock-s8-pro-ultra", "roborock", "S8 Pro Ultra", "S-serien", 2023, 1, 98),
+    ("roborock-s8", "roborock", "S8", "S-serien", 2023, 0, 90),
+    ("roborock-s7-maxv-ultra", "roborock", "S7 MaxV Ultra", "S-serien", 2022, 1, 86),
+    ("roborock-s7", "roborock", "S7", "S-serien", 2021, 0, 84),
+    ("roborock-q-revo", "roborock", "Q Revo", "Q-serien", 2023, 1, 92),
+    ("roborock-q7-max", "roborock", "Q7 Max", "Q-serien", 2022, 0, 88),
+    ("roborock-q5-pro", "roborock", "Q5 Pro", "Q-serien", 2023, 0, 75),
+    ("dreame-l20-ultra", "dreame", "L20 Ultra", "L-serien", 2024, 1, 94),
+    ("dreame-l10s-ultra", "dreame", "L10s Ultra", "L-serien", 2022, 1, 91),
+    ("dreame-x40-ultra", "dreame", "X40 Ultra", "X-serien", 2024, 1, 89),
+    ("dreame-d10-plus", "dreame", "D10 Plus", "D-serien", 2022, 1, 72),
+    ("xiaomi-robot-vacuum-x10-plus", "xiaomi", "Robot Vacuum X10+", "X-serien", 2022, 1, 87),
+    ("xiaomi-robot-vacuum-x20-plus", "xiaomi", "Robot Vacuum X20+", "X-serien", 2024, 1, 80),
+    ("xiaomi-robot-vacuum-s10-plus", "xiaomi", "Robot Vacuum S10+", "S-serien", 2023, 1, 78),
+    ("xiaomi-robot-vacuum-e10", "xiaomi", "Robot Vacuum E10", "E-serien", 2022, 0, 68),
+    ("irobot-roomba-j7-plus", "irobot", "Roomba j7+", "j-serien", 2021, 1, 85),
+    ("irobot-roomba-i7-plus", "irobot", "Roomba i7+", "i-serien", 2019, 1, 79),
+    ("irobot-roomba-combo-j9-plus", "irobot", "Roomba Combo j9+", "j-serien", 2023, 1, 70),
 ]
 
 # --------------------------------------------------------------------------
 # Compatibility groups: one group = one physical part shared by several models
 # --------------------------------------------------------------------------
-RR_S = ["roborock-s7-maxv-ultra", "roborock-s8", "roborock-s8-pro-ultra"]
-RR_Q = ["roborock-q7-max", "roborock-q-revo"]
+RR_S = ["roborock-s7", "roborock-s7-maxv-ultra", "roborock-s8", "roborock-s8-pro-ultra"]
+RR_Q = ["roborock-q5-pro", "roborock-q7-max", "roborock-q-revo"]
 DR_LX = ["dreame-l10s-ultra", "dreame-l20-ultra", "dreame-x40-ultra"]
 XI_X = ["xiaomi-robot-vacuum-x10-plus", "xiaomi-robot-vacuum-x20-plus"]
-XI_S = ["xiaomi-robot-vacuum-s10-plus"]
+XI_S = ["xiaomi-robot-vacuum-s10-plus", "xiaomi-robot-vacuum-e10"]
 XI_ALL = XI_X + XI_S
-IR_J = ["irobot-roomba-j7-plus", "irobot-roomba-j9-plus"]
-IR_I = ["irobot-roomba-i7-plus", "irobot-roomba-i5-plus"]
+XI_DOCK = XI_X + ["xiaomi-robot-vacuum-s10-plus"]
+IR_J = ["irobot-roomba-j7-plus", "irobot-roomba-combo-j9-plus"]
+IR_I = ["irobot-roomba-i7-plus"]
 
 GROUPS = [
     # code, part_key, brand, series_label, models, note_pl, note_en
     ("RR-HEPA-S", "hepa", "roborock", "S7 / S8", RR_S,
-     "Ten sam filtr w serii S7 MaxV Ultra, S8 i S8 Pro Ultra.",
-     "The same filter fits the S7 MaxV Ultra, S8 and S8 Pro Ultra."),
-    ("RR-HEPA-Q", "hepa", "roborock", "Q7 / Q Revo", RR_Q,
+     "Ten sam filtr w serii S7, S7 MaxV Ultra, S8 i S8 Pro Ultra.",
+     "The same filter fits the S7, S7 MaxV Ultra, S8 and S8 Pro Ultra."),
+    ("RR-HEPA-Q", "hepa", "roborock", "Q5 Pro / Q7 / Q Revo", RR_Q,
      "Filtr serii Q – nie pasuje do S7/S8.", "Q-series filter – does not fit S7/S8."),
     ("RR-MAIN-S", "main_brush", "roborock", "S7 / S8", RR_S,
      "Gumowa szczotka główna serii S.", "Rubber main brush for the S series."),
-    ("RR-MAIN-Q", "main_brush", "roborock", "Q7 / Q Revo", RR_Q,
+    ("RR-MAIN-Q", "main_brush", "roborock", "Q5 Pro / Q7 / Q Revo", RR_Q,
      "Szczotka główna serii Q.", "Main brush for the Q series."),
-    ("RR-SIDE-ALL", "side_brush", "roborock", "S7 / S8 / Q7 / Q Revo", RR_S + RR_Q,
-     "Jedna szczotka boczna pasuje do wszystkich pięciu modeli.",
-     "One side brush fits all five models."),
+    ("RR-SIDE-ALL", "side_brush", "roborock", "S7 / S8 / Q5 Pro / Q7 / Q Revo", RR_S + RR_Q,
+     "Jedna szczotka boczna pasuje do wszystkich siedmiu modeli.",
+     "One side brush fits all seven models."),
     ("RR-BAG-S", "dust_bag", "roborock", "S7 MaxV Ultra / S8 Pro Ultra", ["roborock-s7-maxv-ultra", "roborock-s8-pro-ultra"],
      "Worki do stacji Auto-Empty dock.", "Bags for the Auto-Empty dock."),
     ("RR-BAG-Q", "dust_bag", "roborock", "Q Revo", ["roborock-q-revo"],
      "Worki do stacji Q Revo.", "Bags for the Q Revo dock."),
     ("RR-MOP-S", "mop_pad", "roborock", "S7 / S8", RR_S,
      "Nakładki mopujące serii S (wibrujący mop).", "Mop pads for the S series (vibrating mop)."),
-    ("RR-MOP-Q", "mop_pad", "roborock", "Q7 / Q Revo", RR_Q,
+    ("RR-MOP-Q", "mop_pad", "roborock", "Q5 Pro / Q7 / Q Revo", RR_Q,
      "Nakładki mopujące serii Q.", "Mop pads for the Q series."),
 
     ("DR-HEPA-LX", "hepa", "dreame", "L10s / L20 / X40 Ultra", DR_LX,
@@ -122,26 +128,26 @@ GROUPS = [
     ("DR-MOP-D", "mop_pad", "dreame", "D10 Plus", ["dreame-d10-plus"], "", ""),
 
     ("XI-HEPA-X", "hepa", "xiaomi", "X10+ / X20+", XI_X, "", ""),
-    ("XI-HEPA-S", "hepa", "xiaomi", "S10+", XI_S, "", ""),
+    ("XI-HEPA-S", "hepa", "xiaomi", "S10+ / E10", XI_S, "", ""),
     ("XI-MAIN-X", "main_brush", "xiaomi", "X10+ / X20+", XI_X, "", ""),
-    ("XI-MAIN-S", "main_brush", "xiaomi", "S10+", XI_S, "", ""),
-    ("XI-SIDE-ALL", "side_brush", "xiaomi", "X10+ / S10+ / X20+", XI_ALL,
-     "Szczotka boczna wspólna dla trzech modeli.", "Side brush shared by all three models."),
-    ("XI-BAG-ALL", "dust_bag", "xiaomi", "X10+ / S10+ / X20+", XI_ALL,
+    ("XI-MAIN-S", "main_brush", "xiaomi", "S10+ / E10", XI_S, "", ""),
+    ("XI-SIDE-ALL", "side_brush", "xiaomi", "X10+ / X20+ / S10+ / E10", XI_ALL,
+     "Szczotka boczna wspólna dla czterech modeli.", "Side brush shared by all four models."),
+    ("XI-BAG-ALL", "dust_bag", "xiaomi", "X10+ / S10+ / X20+", XI_DOCK,
      "Worki do stacji pasują do wszystkich trzech modeli.", "Dock bags fit all three models."),
     ("XI-MOP-X", "mop_pad", "xiaomi", "X10+ / X20+", XI_X, "", ""),
-    ("XI-MOP-S", "mop_pad", "xiaomi", "S10+", XI_S, "", ""),
+    ("XI-MOP-S", "mop_pad", "xiaomi", "S10+ / E10", XI_S, "", ""),
 
-    ("IR-HEPA-J", "hepa", "irobot", "j7+ / j9+", IR_J, "", ""),
-    ("IR-HEPA-I", "hepa", "irobot", "i7+ / i5+", IR_I, "", ""),
-    ("IR-MAIN-J", "main_brush", "irobot", "j7+ / j9+", IR_J,
+    ("IR-HEPA-J", "hepa", "irobot", "j7+ / Combo j9+", IR_J, "", ""),
+    ("IR-HEPA-I", "hepa", "irobot", "i7+", IR_I, "", ""),
+    ("IR-MAIN-J", "main_brush", "irobot", "j7+ / Combo j9+", IR_J,
      "Zestaw dwóch gumowych szczotek (multi-surface).", "Set of two rubber multi-surface brushes."),
-    ("IR-MAIN-I", "main_brush", "irobot", "i7+ / i5+", IR_I,
+    ("IR-MAIN-I", "main_brush", "irobot", "i7+", IR_I,
      "Zestaw dwóch szczotek serii i.", "Set of two i-series brushes."),
-    ("IR-SIDE-ALL", "side_brush", "irobot", "j7+ / j9+ / i7+ / i5+", IR_J + IR_I,
+    ("IR-SIDE-ALL", "side_brush", "irobot", "j7+ / Combo j9+ / i7+", IR_J + IR_I,
      "Trójramienna szczotka boczna pasuje do całej listy.",
      "The 3-arm side brush fits the whole list."),
-    ("IR-BAG-ALL", "dust_bag", "irobot", "Clean Base: j7+ / j9+ / i7+ / i5+", IR_J + IR_I,
+    ("IR-BAG-ALL", "dust_bag", "irobot", "Clean Base: j7+ / Combo j9+ / i7+", IR_J + IR_I,
      "Worki Clean Base są wspólne dla serii i oraz j.", "Clean Base bags are shared by the i and j series."),
 ]
 
@@ -259,28 +265,40 @@ OFFERS = [
     ("XI-MOP-S", PL, "Xiaomi S10+ mop zamienny 2 szt.", 29.99, "PLN", RE, 2),
 
     # ------------------------------- iRobot -------------------------------
-    ("IR-HEPA-J", PL, "iRobot Roomba j7+ j9+ oryginalny filtr 2 szt.", 79.99, "PLN", OR, 2),
-    ("IR-HEPA-J", PL, "6 szt. Filtr do iRobot Roomba j7+ j9+ zamiennik", 44.99, "PLN", RE, 6),
-    ("IR-HEPA-J", DE, "6er Pack Filter für iRobot Roomba j7 j7+ j9+", 12.99, "EUR", RE, 6),
+    ("IR-HEPA-J", PL, "iRobot Roomba j7+ Combo j9+ oryginalny filtr 2 szt.", 79.99, "PLN", OR, 2),
+    ("IR-HEPA-J", PL, "6 szt. Filtr do iRobot Roomba j7+ Combo j9+ zamiennik", 44.99, "PLN", RE, 6),
+    ("IR-HEPA-J", DE, "6er Pack Filter für iRobot Roomba j7 j7+ Combo j9+", 12.99, "EUR", RE, 6),
     ("IR-HEPA-J", "official_irobot", "Filtr iRobot Roomba j7+ oryginał zestaw 2", 89.00, "PLN", OR, 2),
-    ("IR-HEPA-I", PL, "Zestaw 6 filtrów do iRobot Roomba i7+ i5+", 39.99, "PLN", RE, 6),
-    ("IR-HEPA-I", DE, "iRobot Original Filter i7+ i5+ 3er Pack", 25.99, "EUR", OR, 3),
-    ("IR-HEPA-I", AL, "Filtr iRobot Roomba i7+ i5+ 8 sztuk", 59.90, "PLN", RE, 8),
-    ("IR-MAIN-J", "official_irobot", "Szczotki główne iRobot Roomba j7+ j9+ (zestaw 2) oryginał", 159.00, "PLN", OR, 2),
-    ("IR-MAIN-J", PL, "Zestaw szczotek głównych do iRobot Roomba j7+ j9+ zamiennik 2 szt.", 99.99, "PLN", RE, 2),
-    ("IR-MAIN-J", DE, "Hauptbürsten Set für Roomba j7+ j9+ 2er Pack", 24.99, "EUR", RE, 2),
-    ("IR-MAIN-I", PL, "Szczotki główne iRobot Roomba i7+ i5+ 2 szt. zamiennik", 79.99, "PLN", RE, 2),
-    ("IR-MAIN-I", AL, "iRobot Roomba i7+ i5+ oryginalne szczotki główne zestaw 2", 149.00, "PLN", OR, 2),
-    ("IR-SIDE-ALL", PL, "iRobot oryginalna szczotka boczna Roomba j7+ i7+ j9+ i5+, 3 szt.", 69.99, "PLN", OR, 3),
+    ("IR-HEPA-I", PL, "Zestaw 6 filtrów do iRobot Roomba i7+", 39.99, "PLN", RE, 6),
+    ("IR-HEPA-I", DE, "iRobot Original Filter i7+ 3er Pack", 25.99, "EUR", OR, 3),
+    ("IR-HEPA-I", AL, "Filtr iRobot Roomba i7+ 8 sztuk", 59.90, "PLN", RE, 8),
+    ("IR-MAIN-J", "official_irobot", "Szczotki główne iRobot Roomba j7+ Combo j9+ (zestaw 2) oryginał", 159.00, "PLN", OR, 2),
+    ("IR-MAIN-J", PL, "Zestaw szczotek głównych do iRobot Roomba j7+ Combo j9+ zamiennik 2 szt.", 99.99, "PLN", RE, 2),
+    ("IR-MAIN-J", DE, "Hauptbürsten Set für Roomba j7+ Combo j9+ 2er Pack", 24.99, "EUR", RE, 2),
+    ("IR-MAIN-I", PL, "Szczotki główne iRobot Roomba i7+ 2 szt. zamiennik", 79.99, "PLN", RE, 2),
+    ("IR-MAIN-I", AL, "iRobot Roomba i7+ oryginalne szczotki główne zestaw 2", 149.00, "PLN", OR, 2),
+    ("IR-SIDE-ALL", PL, "iRobot oryginalna szczotka boczna Roomba j7+ i7+ Combo j9+, 3 szt.", 69.99, "PLN", OR, 3),
     ("IR-SIDE-ALL", PL, "10 szt. Szczotki boczne do iRobot Roomba j7+ i7+", 49.99, "PLN", RE, 10),
-    ("IR-SIDE-ALL", DE, "6er Pack Seitenbürsten iRobot Roomba i7+ j7+ j9+", 11.99, "EUR", RE, 6),
-    ("IR-SIDE-ALL", AL, "Szczotka boczna Roomba 6x j7+ i7+ i5+", 29.90, "PLN", RE, 6),
-    ("IR-BAG-ALL", PL, "iRobot Clean Base oryginalne worki na kurz 3 szt. j7+ i7+ j9+", 99.99, "PLN", OR, 3),
-    ("IR-BAG-ALL", PL, "9 szt. Worki do stacji iRobot Roomba Clean Base j7+ i7+ i5+", 69.99, "PLN", RE, 9),
-    ("IR-BAG-ALL", DE, "9er Pack Staubbeutel für iRobot Clean Base j7+ i7+ i5+", 19.99, "EUR", RE, 9),
+    ("IR-SIDE-ALL", DE, "6er Pack Seitenbürsten iRobot Roomba i7+ j7+ Combo j9+", 11.99, "EUR", RE, 6),
+    ("IR-SIDE-ALL", AL, "Szczotka boczna Roomba 6x j7+ i7+", 29.90, "PLN", RE, 6),
+    ("IR-BAG-ALL", PL, "iRobot Clean Base oryginalne worki na kurz 3 szt. j7+ i7+ Combo j9+", 99.99, "PLN", OR, 3),
+    ("IR-BAG-ALL", PL, "9 szt. Worki do stacji iRobot Roomba Clean Base j7+ i7+", 69.99, "PLN", RE, 9),
+    ("IR-BAG-ALL", DE, "9er Pack Staubbeutel für iRobot Clean Base j7+ i7+", 19.99, "EUR", RE, 9),
     ("IR-BAG-ALL", DE, "iRobot Original Clean Base Beutel, 3er Pack", 24.99, "EUR", OR, 3),
-    ("IR-BAG-ALL", AL, "Worki Roomba Clean Base zestaw 12 j7+ i7+ j9+", 74.90, "PLN", RE, 12),
+    ("IR-BAG-ALL", AL, "Worki Roomba Clean Base zestaw 12 j7+ i7+ Combo j9+", 74.90, "PLN", RE, 12),
     ("IR-BAG-ALL", "official_irobot", "Worki na kurz Clean Base (3 szt.)", 109.00, "PLN", OR, 3),
+
+    # ------------- tilbud for S7 / Q5 Pro / E10 -------------
+    ("RR-HEPA-S", AL, "Filtr HEPA do Roborock S7 6 szt. zamiennik", 39.90, "PLN", RE, 6),
+    ("RR-HEPA-Q", DE, "Ersatz HEPA Filter Roborock Q5 Pro Q7 Max 4er Pack", 11.99, "EUR", RE, 4),
+    ("RR-MAIN-S", PL, "Szczotka główna Roborock S7 zamiennik 2 szt.", 84.99, "PLN", RE, 2),
+    ("RR-MAIN-Q", PL, "Szczotka główna Roborock Q5 Pro zestaw 2 szt.", 79.99, "PLN", RE, 2),
+    ("RR-SIDE-ALL", PL, "Zestaw 6 szczotek bocznych Roborock S7 Q5 Pro", 36.99, "PLN", RE, 6),
+    ("RR-MOP-Q", DE, "4er Pack Mopptücher Roborock Q5 Pro Q7 Max", 12.99, "EUR", RE, 4),
+    ("XI-HEPA-S", DE, "HEPA Filter Xiaomi E10 S10+ 4er Pack", 11.49, "EUR", RE, 4),
+    ("XI-MAIN-S", DE, "Hauptbürste Xiaomi E10 S10+ 2er Pack", 19.99, "EUR", RE, 2),
+    ("XI-SIDE-ALL", AL, "Szczotka boczna Xiaomi E10 S10+ X10+ 4 szt.", 24.90, "PLN", RE, 4),
+    ("XI-MOP-S", DE, "6er Pack Mopptücher Xiaomi E10 S10+", 13.99, "EUR", RE, 6),
 ]
 
 
@@ -296,8 +314,21 @@ def _summary(brand: str, name: str, year: int, dock: int) -> tuple[str, str]:
     )
 
 
+PLACEHOLDER_TAGS = {"amazon_pl": "czesciradar-21", "amazon_de": "czesciradar0b-21"}  # byttes mot AMAZON_*_TAG ved bygging
+
+
+def seed_url(store: tuple, title: str) -> str:
+    """Realistisk testlenke (søkeside, ikke oppdiktet produkt-ID) med placeholder-tag for Amazon."""
+    key, tpl = store[0], store[6]
+    url = tpl.replace("{q}", quote_plus(title))
+    if key in PLACEHOLDER_TAGS:
+        url += "&tag=" + PLACEHOLDER_TAGS[key]
+    return url
+
+
 def build(db_path: Path = DB_PATH, updated: str | None = None) -> Path:
     updated = updated or date.today().isoformat()
+    conv = CurrencyConverter.from_env()
     db_path.parent.mkdir(parents=True, exist_ok=True)
     if db_path.exists():
         db_path.unlink()
@@ -316,45 +347,55 @@ def build(db_path: Path = DB_PATH, updated: str | None = None) -> Path:
     brand_name = {b[0]: b[1] for b in BRANDS}
 
     part_id = {}
-    for key, fg, npl, nen, ppl, pen, order in PART_TYPES:
+    part_name = {}
+    for key, fg, npl, nen, ppl, pen, desc, order in PART_TYPES:
         cur = con.execute(
-            "INSERT INTO part_types(key,filter_group,name_pl,name_en,plural_pl,plural_en,sort_order) VALUES(?,?,?,?,?,?,?)",
-            (key, fg, npl, nen, ppl, pen, order),
+            "INSERT INTO part_types(slug,filter_group,name_pl,name_en,plural_pl,plural_en,description_pl,sort_order) VALUES(?,?,?,?,?,?,?,?)",
+            (key, fg, npl, nen, ppl, pen, desc, order),
         )
-        part_id[key] = cur.lastrowid
+        part_id[key], part_name[key] = cur.lastrowid, npl
 
     model_id = {}
-    for slug, brand, name, year, dock, pop in MODELS:
+    for slug, brand, name, series, year, dock, pop in MODELS:
         spl, sen = _summary(brand_name[brand], name, year, dock)
         cur = con.execute(
-            "INSERT INTO models(slug,brand_id,name,year,has_dock,popularity,summary_pl,summary_en) VALUES(?,?,?,?,?,?,?,?)",
-            (slug, brand_id[brand], name, year, dock, pop, spl, sen),
+            "INSERT INTO models(brand_id,brand,model_name,slug,series,release_year,has_dock,popularity,summary_pl,summary_en) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (brand_id[brand], brand_name[brand], name, slug, series, year, dock, pop, spl, sen),
         )
         model_id[slug] = cur.lastrowid
 
-    group_id = {}
+    group_id, group_part = {}, {}
     for code, part, brand, series, models, npl, nen in GROUPS:
         cur = con.execute(
-            "INSERT INTO compatible_groups(code,part_type_id,brand_id,series_label,note_pl,note_en) VALUES(?,?,?,?,?,?)",
-            (code, part_id[part], brand_id[brand], series, npl, nen),
+            "INSERT INTO compatible_groups(code,group_name,part_type_id,brand_id,series_label,note_pl,note_en) VALUES(?,?,?,?,?,?,?)",
+            (code, f"{part_name[part]} – {brand_name[brand]} {series}", part_id[part], brand_id[brand], series, npl, nen),
         )
-        group_id[code] = cur.lastrowid
+        group_id[code], group_part[code] = cur.lastrowid, part_id[part]
         for m in models:
-            con.execute("INSERT INTO model_groups(model_id,group_id) VALUES(?,?)", (model_id[m], cur.lastrowid))
+            con.execute("INSERT INTO model_compatibility(model_id,compatible_group_id) VALUES(?,?)", (model_id[m], cur.lastrowid))
 
-    store_id = {}
-    for key, name, kind, country, currency, color, tpl in STORES:
+    store_row, store_id = {}, {}
+    for st in STORES:
+        key, name, kind, country, currency, color, tpl = st
         cur = con.execute(
             "INSERT INTO stores(key,name,kind,country,currency,color,url_template) VALUES(?,?,?,?,?,?,?)",
             (key, name, kind, country, currency, color, tpl),
         )
-        store_id[key] = cur.lastrowid
+        store_id[key], store_row[key] = cur.lastrowid, st
 
     for code, store, title, price, currency, original, qty in OFFERS:
+        info = parse_pack(title)
+        if info.qty != qty:
+            raise SystemExit(f"seed: parser ga {info.qty}, forventet {qty}: {title!r}")
+        st = store_row[store]
         con.execute(
-            "INSERT INTO offers(group_id,store_id,title,price,currency,is_original,declared_qty,url,updated_at) "
-            "VALUES(?,?,?,?,?,?,?,NULL,?)",
-            (group_id[code], store_id[store], title, price, currency, original, qty, updated),
+            "INSERT INTO offers(compatible_group_id,part_type_id,store_id,store_name,country,title,total_price,currency,"
+            "pack_quantity,unit_price,unit_price_pln,is_original,affiliate_url,source,last_updated) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (group_id[code], group_part[code], store_id[store], st[1], st[3], title, price, currency, info.qty,
+             float(unit_price(price, info.qty)), float(conv.unit_price_pln(price, currency, info.qty)),
+             original, seed_url(st, title), "seed", updated),
         )
 
     con.commit()
@@ -366,6 +407,6 @@ if __name__ == "__main__":
     path = build()
     con = sqlite3.connect(path)
     counts = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
-              for t in ("brands", "models", "part_types", "compatible_groups", "model_groups", "stores", "offers")}
+              for t in ("brands", "models", "part_types", "compatible_groups", "model_compatibility", "stores", "offers")}
     con.close()
     print(f"Wrote {path.relative_to(ROOT)}: " + ", ".join(f"{k}={v}" for k, v in counts.items()))

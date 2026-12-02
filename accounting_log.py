@@ -2,7 +2,7 @@
 """Lokal ewidencja sprzedaży for działalność nierejestrowana (kun din PC).
 
 Leser OWNER_PESEL og OWNER_FULL_NAME fra .env, logger utbetalinger fra
-Amazon/Awin/AdSense til private/ewidencja_2026.csv (ligger i .gitignore),
+Amazon/Awin/AdSense til private/ewidencja_sprzedazy_2026.csv (ligger i .gitignore),
 summerer per kalenderkvartal og varsler når du nærmer deg kvartalsgrensen.
 
     python accounting_log.py add --date 2026-03-31 --source amazon --amount 42,50
@@ -206,7 +206,7 @@ def main(argv=None) -> int:
 
     owner, pesel = os.environ.get("OWNER_FULL_NAME", ""), os.environ.get("OWNER_PESEL", "")
     year = date.fromisoformat(a.date).year if a.cmd == "add" else a.year
-    path = ROOT / "private" / f"ewidencja_{year}.csv"
+    path = ROOT / "private" / f"ewidencja_sprzedazy_{year}.csv"
     if not owner or not pesel:
         print("ADVARSEL: OWNER_FULL_NAME / OWNER_PESEL mangler i .env - fila får tomme felt i toppteksten.", file=sys.stderr)
     elif not pesel_is_valid(pesel):

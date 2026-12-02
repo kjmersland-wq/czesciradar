@@ -29,17 +29,15 @@ jobs:
       - name: Unit tests
         run: python -m unittest discover -s tests -v
 
-      - name: Import offers (hvis data/offers.csv finnes)
-        run: |
-          if [ -f data/offers.csv ]; then python import_offers.py data/offers.csv --replace; else echo "Ingen data/offers.csv – bruker eksisterende data/parts.db"; fi
-
-      - name: Build site (seeds data/parts.db if missing)
-        run: python build.py
+      - name: Fetch prices + build site
+        run: python fetch_prices.py && python build.py
         env:
+          AWIN_FEED_URL: ${{ secrets.AWIN_FEED_URL }}
+          AMAZON_PL_TAG: ${{ secrets.AMAZON_PL_TAG }}
+          AMAZON_DE_TAG: ${{ secrets.AMAZON_DE_TAG }}
+          EUR_TO_PLN: ${{ secrets.EUR_TO_PLN }}
           EUR_PLN_RATE: ${{ vars.EUR_PLN_RATE }}
           SITE_URL: ${{ vars.SITE_URL }}
-          AMAZON_PL_TAG: ${{ vars.AMAZON_PL_TAG }}
-          AMAZON_DE_TAG: ${{ vars.AMAZON_DE_TAG }}
           ALLEGRO_LINK_TEMPLATE: ${{ vars.ALLEGRO_LINK_TEMPLATE }}
           CENEO_LINK_TEMPLATE: ${{ vars.CENEO_LINK_TEMPLATE }}
           DEMO_DATA: ${{ vars.DEMO_DATA }}

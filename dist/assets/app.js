@@ -121,8 +121,8 @@
   var sections = $$(".part-section");
   if (sections.length) initModel();
   function initModel() {
-    var cat = "all", kind = "all", sortKey = "unit-asc";
-    var sortSel = $("#sort"), kindSel = $("#kind"), none = $("#no-offers");
+    var cat = "all", onlyOrig = false, sortKey = "unit-asc";
+    var sortSel = $("#sort"), origBox = $("#only-original"), none = $("#no-offers");
     function cmp(a, b) {
       var f = sortKey === "total-asc" ? "total" : "unit", d = parseFloat(a.dataset[f]) - parseFloat(b.dataset[f]);
       return sortKey === "unit-desc" ? -d : d;
@@ -133,7 +133,7 @@
         var ul = $(".offers", s), rows = $$(".offer", ul);
         rows.sort(cmp).forEach(function (r) { ul.appendChild(r); });
         var n = 0;
-        rows.forEach(function (r) { var ok = kind === "all" || r.dataset.kind === kind; r.hidden = !ok; if (ok) n++; });
+        rows.forEach(function (r) { var ok = !onlyOrig || r.dataset.kind === "original"; r.hidden = !ok; if (ok) n++; });
         s.hidden = !(n > 0 && (cat === "all" || s.dataset.cat === cat));
         if (!s.hidden) visible++;
       });
@@ -144,7 +144,7 @@
     }
     $$("[data-filter]").forEach(function (c) { c.addEventListener("click", function () { cat = c.dataset.filter; apply(); }); });
     sortSel.addEventListener("change", function () { sortKey = sortSel.value; apply(); });
-    kindSel.addEventListener("change", function () { kind = kindSel.value; apply(); });
+    origBox.addEventListener("change", function () { onlyOrig = origBox.checked; apply(); });
     var h = location.hash.slice(1);
     if (h) { var t = document.getElementById(h); if (t) setTimeout(function () { t.scrollIntoView(); }, 50); }
     apply();

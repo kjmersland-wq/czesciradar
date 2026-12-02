@@ -199,7 +199,7 @@ class CurrencyConverter:
 
     @classmethod
     def from_env(cls, var: str = "EUR_PLN_RATE") -> "CurrencyConverter":
-        raw = (os.environ.get(var) or "").strip().replace(",", ".")
+        raw = (os.environ.get(var) or os.environ.get("EUR_TO_PLN") or "").strip().replace(",", ".")
         return cls(Decimal(raw)) if raw else cls()
 
     def convert(self, amount: Number, src: str, dst: str) -> Decimal:

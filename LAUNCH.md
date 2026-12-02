@@ -14,7 +14,7 @@ Legg ALDRI IBAN, PESEL eller skattenummer i repoet, i `.env`, i GitHub eller Clo
 
 ## 3. Data
 - [ ] Erstatt eksempeldata: lag `data/offers.csv` (mal: `data/offers.example.csv`), kjør `python import_offers.py data/offers.csv --dry-run`, deretter `--replace`
-- [ ] Nattjobben importerer `data/offers.csv` automatisk hvis filen finnes
+- [ ] GitHub → Settings → Secrets: `AWIN_FEED_URL`, `AMAZON_PL_TAG`, `AMAZON_DE_TAG` (valgfritt `EUR_TO_PLN`); nattjobben kjører `fetch_prices.py` + `build.py`
 - [ ] Sett `DEMO_DATA=0` → fjerner demo-banner og `noindex`, åpner `robots.txt`
 
 ## 4. Juridisk og skatt (dette er ikke juridisk rådgivning)

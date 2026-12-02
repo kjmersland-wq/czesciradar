@@ -28,7 +28,7 @@ class PrivacyTests(unittest.TestCase):
     def test_git_ignores_env_and_private(self):
         if not shutil.which("git") or not (ROOT / ".git").exists():
             self.skipTest("ingen git-repo")
-        for f in (".env", "private/ewidencja_2026.csv"):
+        for f in (".env", "private/ewidencja_sprzedazy_2026.csv"):
             r = subprocess.run(["git", "check-ignore", "-q", f], cwd=ROOT)
             self.assertEqual(r.returncode, 0, f"{f} er ikke ignorert")
 

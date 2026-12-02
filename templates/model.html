@@ -55,13 +55,9 @@
             <option value="total-asc" data-pl="Cena zestawu: rosnąco" data-en="Pack price: low → high">Cena zestawu: rosnąco</option>
           </select>
         </label>
-        <label>
-          <span class="i-pl">Typ</span><span class="i-en">Type</span>
-          <select id="kind">
-            <option value="all" data-pl="Oryginały i zamienniki" data-en="Originals &amp; compatible">Oryginały i zamienniki</option>
-            <option value="original" data-pl="Tylko oryginały" data-en="Originals only">Tylko oryginały</option>
-            <option value="replacement" data-pl="Tylko zamienniki" data-en="Compatible only">Tylko zamienniki</option>
-          </select>
+        <label class="switch">
+          <input type="checkbox" id="only-original">
+          <span class="i-pl">Tylko oryginały</span><span class="i-en">Originals only</span>
         </label>
       </div>
     </div>

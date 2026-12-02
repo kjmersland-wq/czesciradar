@@ -26,7 +26,7 @@ from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
-from urllib.parse import quote_plus
+from urllib.parse import parse_qsl, quote_plus, urlencode, urlsplit, urlunsplit
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
@@ -128,14 +128,21 @@ def wrap_affiliate(template: str, url: str) -> str:
     return template.replace("{url_enc}", quote_plus(url)).replace("{url}", url)
 
 
-def offer_link(store: dict, title: str) -> str:
-    url = store["url_template"].replace("{q}", quote_plus(title))
-    tag = os.environ.get({"amazon_pl": "AMAZON_PL_TAG", "amazon_de": "AMAZON_DE_TAG"}.get(store["key"], ""), "")
-    if tag:
-        url += ("&" if "?" in url else "?") + "tag=" + quote_plus(tag)
-    env_name = LINK_TEMPLATE_ENV.get(store["key"])
+def offer_link(store: dict, title: str, stored_url: str | None = None) -> str:
+    """Lagret affiliate_url (feed/seed) eller bygd søkelenke. Amazon-tag byttes alltid mot AMAZON_*_TAG
+    (fjernes hvis variabelen ikke er satt, så placeholder-tags aldri havner i produksjon)."""
+    url = stored_url or store["url_template"].replace("{q}", quote_plus(title))
+    env_name = {"amazon_pl": "AMAZON_PL_TAG", "amazon_de": "AMAZON_DE_TAG"}.get(store["key"])
     if env_name:
-        url = wrap_affiliate(os.environ.get(env_name, ""), url)
+        parts = urlsplit(url)
+        q = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != "tag"]
+        tag = os.environ.get(env_name, "")
+        if tag:
+            q.append(("tag", tag))
+        url = urlunsplit(parts._replace(query=urlencode(q)))
+    template = LINK_TEMPLATE_ENV.get(store["key"])
+    if template:
+        url = wrap_affiliate(os.environ.get(template, ""), url)
     return url
 
 
@@ -145,9 +152,9 @@ def load(conv: CurrencyConverter) -> dict:
     rows = lambda sql: [dict(r) for r in con.execute(sql)]  # noqa: E731
 
     brands = {b["id"]: b for b in rows("SELECT * FROM brands ORDER BY id")}
-    parts = {p["id"]: p for p in rows("SELECT * FROM part_types ORDER BY sort_order")}
+    parts = {p["id"]: p for p in rows("SELECT *, slug AS key FROM part_types ORDER BY sort_order")}
     stores = {s["id"]: s for s in rows("SELECT * FROM stores")}
-    models = {m["id"]: m for m in rows("SELECT * FROM models ORDER BY brand_id, popularity DESC")}
+    models = {m["id"]: m for m in rows("SELECT *, model_name AS name, release_year AS year FROM models ORDER BY brand_id, popularity DESC")}
     groups = {g["id"]: g for g in rows("SELECT * FROM compatible_groups ORDER BY id")}
 
     for m in models.values():
@@ -155,16 +162,16 @@ def load(conv: CurrencyConverter) -> dict:
         m["groups"] = []
     for g in groups.values():
         g["brand"], g["part"], g["models"], g["offers"] = brands[g["brand_id"]], parts[g["part_type_id"]], [], []
-    for r in rows("SELECT model_id, group_id FROM model_groups"):
+    for r in rows("SELECT model_id, compatible_group_id AS group_id FROM model_compatibility"):
         models[r["model_id"]]["groups"].append(groups[r["group_id"]])
         groups[r["group_id"]]["models"].append(models[r["model_id"]])
 
-    problems = []
-    for o in rows("SELECT * FROM offers ORDER BY id"):
+    drift = 0
+    for o in rows("""SELECT *, compatible_group_id AS group_id, total_price AS price, affiliate_url AS url,
+                            last_updated AS updated_at FROM offers ORDER BY id"""):
         store, group = stores[o["store_id"]], groups[o["group_id"]]
-        info = parse_pack(o["title"])
-        if o["declared_qty"] and o["declared_qty"] != info.qty:
-            problems.append(f"{o['title']!r}: parser={info.qty}, deklarert={o['declared_qty']}")
+        info = parse_pack(o["title"])  # parser.py er fasit; lagret pack_quantity er bare en kopi
+        drift += info.qty != o["pack_quantity"]
         price = Decimal(str(o["price"]))
         qty = info.qty
         o.update(
@@ -175,12 +182,12 @@ def load(conv: CurrencyConverter) -> dict:
             unit_pln=conv.unit_price_pln(price, o["currency"], qty),
             total_pln=conv.to_pln(price, o["currency"]),
             is_original=bool(o["is_original"]),
-            link=o["url"] or offer_link(store, o["title"]),
+            link=offer_link(store, o["title"], o["url"]),
             is_best=False,
         )
         group["offers"].append(o)
-    if problems:
-        sys.exit("Parser-avvik mot declared_qty:\n  " + "\n  ".join(problems))
+    if drift:
+        print(f"ADVARSEL: {drift} tilbud har lagret pack_quantity som avviker fra parseren – bruker parseren.", file=sys.stderr)
 
     for g in groups.values():
         if not g["offers"]:  # gruppe uten tilbud (f.eks. etter feed-import) vises ikke
@@ -212,7 +219,7 @@ def load(conv: CurrencyConverter) -> dict:
         m["best_by_part"] = sorted(by_part.values(), key=lambda x: x["order"])
         m["offer_count"] = sum(len(g["offers"]) for g in m["groups"])
 
-    updated = con.execute("SELECT MAX(updated_at) FROM offers").fetchone()[0] or date.today().isoformat()
+    updated = con.execute("SELECT MAX(last_updated) FROM offers").fetchone()[0] or date.today().isoformat()
     con.close()
     return dict(brands=brands, parts=parts, stores=stores, models=models, groups=groups, updated=updated)
 

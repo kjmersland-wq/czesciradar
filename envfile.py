@@ -12,6 +12,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 
 
+try:  # python-dotenv er valgfri; uten den brukes den innebygde parseren
+    from dotenv import dotenv_values as _dotenv_values
+except ImportError:  # pragma: no cover
+    _dotenv_values = None
+
+
 def parse_env(text: str) -> dict[str, str]:
     out: dict[str, str] = {}
     for raw in text.splitlines():
@@ -34,7 +40,11 @@ def load_env(path: Path | str | None = None, exclude_prefixes: tuple[str, ...] =
     if not path.is_file():
         return {}
     loaded = {}
-    for k, v in parse_env(path.read_text(encoding="utf-8")).items():
+    if _dotenv_values is not None:
+        values = {k: v for k, v in _dotenv_values(path).items() if v is not None}
+    else:
+        values = parse_env(path.read_text(encoding="utf-8"))
+    for k, v in values.items():
         if k.startswith(exclude_prefixes) or k in os.environ:
             continue
         os.environ[k] = v

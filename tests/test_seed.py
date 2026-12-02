@@ -16,7 +16,7 @@ class SeedTests(unittest.TestCase):
                 self.assertEqual(parse_pack_quantity(title), qty)
 
     def test_volume(self):
-        self.assertEqual(len(seed.MODELS), 16)
+        self.assertEqual(len(seed.MODELS), 18)
         self.assertGreaterEqual(len(seed.OFFERS), 60)
 
     def test_every_group_has_two_offers_and_valid_refs(self):

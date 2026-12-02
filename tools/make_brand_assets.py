@@ -33,7 +33,7 @@ for d in (BRAND, ICONS, OG, OG / "model"):
     d.mkdir(parents=True, exist_ok=True)
 
 FONT = TTFont("/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf")
-INK, BLUE, GREEN = "#0f1b2d", "#1f5eff", "#12b76a"
+INK, BLUE, GREEN = "#0f172a", "#1f5eff", "#10b981"
 
 
 # ----------------------------------------------------------------- vektor-tekst
@@ -151,7 +151,6 @@ def make_logos_and_icons():
     # Maskable: full-bleed, innhold innenfor sikker sone (~72 %)
     svg_to_png(mark_svg("mb", full_bleed=True, scale=0.72), 512, 512, ICONS / "icon-maskable-512.png", transparent=False)
     big.unlink()
-    shutil.copy(ROOT / "assets" / "site.webmanifest", ROOT / "assets" / "site.webmanifest") if (ROOT / "assets" / "site.webmanifest").exists() else None
 
 
 # ----------------------------------------------------------------- sosiale bilder

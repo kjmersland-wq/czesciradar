@@ -80,7 +80,9 @@ def main(argv=None) -> int:
     con = sqlite3.connect(DB)
     con.execute("PRAGMA foreign_keys = ON")
     gid = {r[0]: r[1] for r in con.execute("SELECT code,id FROM compatible_groups")}
+    gpart = {r[0]: r[1] for r in con.execute("SELECT id,part_type_id FROM compatible_groups")}
     sid = {r[0]: r[1] for r in con.execute("SELECT key,id FROM stores")}
+    sinfo = {r[0]: r[1:] for r in con.execute("SELECT id,name,country FROM stores")}
     good, bad = [], []
     for n, row in enumerate(read_rows(a.csv), start=2):
         ok, err = validate(row, set(gid), set(sid), n)
@@ -101,16 +103,18 @@ def main(argv=None) -> int:
         con.execute("DELETE FROM offers")
     for o in good:
         qty = parse_pack(o["title"]).qty
-        cur = con.execute("SELECT id FROM offers WHERE group_id=? AND store_id=? AND title=?", (gid[o["group"]], sid[o["store"]], o["title"]))
-        hit = cur.fetchone()
-        vals = (o["price"], o["currency"], o["original"], qty, o["url"], today)
+        g, s = gid[o["group"]], sid[o["store"]]
+        upi = float(unit_price(o["price"], qty))
+        upl = float(conv.unit_price_pln(o["price"], o["currency"], qty))
+        hit = con.execute("SELECT id FROM offers WHERE compatible_group_id=? AND store_id=? AND title=?", (g, s, o["title"])).fetchone()
+        vals = (o["price"], o["currency"], qty, upi, upl, o["original"], o["url"], today)
         if hit:
-            con.execute("UPDATE offers SET price=?,currency=?,is_original=?,declared_qty=?,url=?,updated_at=? WHERE id=?", (*vals, hit[0]))
+            con.execute("UPDATE offers SET total_price=?,currency=?,pack_quantity=?,unit_price=?,unit_price_pln=?,is_original=?,affiliate_url=?,last_updated=?,source='csv' WHERE id=?", (*vals, hit[0]))
         else:
-            con.execute("INSERT INTO offers(group_id,store_id,title,price,currency,is_original,declared_qty,url,updated_at) VALUES(?,?,?,?,?,?,?,?,?)",
-                        (gid[o["group"]], sid[o["store"]], o["title"], *vals))
+            con.execute("INSERT INTO offers(compatible_group_id,part_type_id,store_id,store_name,country,title,total_price,currency,pack_quantity,unit_price,unit_price_pln,is_original,affiliate_url,last_updated,source) "
+                        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,'csv')", (g, gpart[g], s, sinfo[s][0], sinfo[s][1], o["title"], *vals))
     con.commit()
-    left = [r[0] for r in con.execute("SELECT code FROM compatible_groups WHERE id NOT IN (SELECT group_id FROM offers)")]
+    left = [r[0] for r in con.execute("SELECT code FROM compatible_groups WHERE id NOT IN (SELECT compatible_group_id FROM offers)")]
     con.close()
     print(f"Importert {len(good)} tilbud → data/parts.db")
     if left:
