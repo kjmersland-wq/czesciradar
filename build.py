@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from html.parser import HTMLParser
 import os
 import shutil
 import sqlite3
@@ -309,8 +310,72 @@ def jsonld_model(m: dict, faq: list[dict], url: str) -> dict:
 
 
 # ------------------------------------------------------------------ build
+class _Spans(HTMLParser):
+    """Finner start/slutt-offset for elementer med klassen i-pl / i-en (uten å endre resten av HTML-en)."""
+
+    VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+    def __init__(self, text: str):
+        super().__init__(convert_charrefs=False)
+        self.text, self.stack, self.found = text, [], []
+        self.lines = [0]
+        for ln in text.split("\n")[:-1]:
+            self.lines.append(self.lines[-1] + len(ln) + 1)
+
+    def _off(self) -> int:
+        line, col = self.getpos()
+        return self.lines[line - 1] + col
+
+    def handle_starttag(self, tag, attrs):
+        start = self._off()
+        end = start + len(self.get_starttag_text())
+        cls = (dict(attrs).get("class") or "").split()
+        rec = None
+        if "i-pl" in cls or "i-en" in cls:
+            rec = dict(tag=tag, kind="pl" if "i-pl" in cls else "en", start=start, tag_end=end)
+            self.found.append(rec)
+        if tag not in self.VOID:
+            self.stack.append((tag, rec))
+
+    def handle_startendtag(self, tag, attrs):
+        pass  # <br/>, <path/> osv. har ingen innhold
+
+    def handle_endtag(self, tag):
+        for k in range(len(self.stack) - 1, -1, -1):
+            if self.stack[k][0] == tag:
+                _, rec = self.stack[k]
+                del self.stack[k:]
+                if rec:
+                    rec["inner_end"] = self._off()
+                    rec["end"] = rec["inner_end"] + len(f"</{tag}>")
+                return
+
+
+def single_language(html: str) -> str:
+    """Gjør siden ren polsk i HTML: hvert ``.i-en``-element flyttes til ``data-t-en`` på det foregående ``.i-pl``-søskenet.
+    JS bytter inn engelsk ved EN-valg. Resultat: ingen blandet PL/EN-tekst for lesere, roboter eller SEO."""
+    p = _Spans(html)
+    p.feed(html)
+    p.close()
+    recs = [r for r in p.found if "end" in r]
+    edits = []  # (start, end, replacement)
+    for k, r in enumerate(recs):
+        if r["kind"] != "en":
+            continue
+        prev = next((x for x in reversed(recs[:k]) if x["kind"] == "pl" and x["end"] <= r["start"]), None)
+        if prev and prev["tag"] == r["tag"] and not html[prev["end"]:r["start"]].strip():
+            inner = html[r["tag_end"]:r["inner_end"]].replace("&", "&amp;").replace('"', "&quot;")
+            edits.append((prev["tag_end"] - 1, prev["tag_end"] - 1, f' data-t-en="{inner}"'))
+        edits.append((r["start"], r["end"], ""))
+    for s, e, rep in sorted(edits, key=lambda x: (x[0], x[1]), reverse=True):
+        html = html[:s] + rep + html[e:]
+    return html
+
+
 def write(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+    if path.suffix == ".html":
+        content = single_language(content)
     path.write_text(content, encoding="utf-8")
 
 

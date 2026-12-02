@@ -49,7 +49,12 @@
 {%- endmacro %}
 
 {#- Modellkort på forsiden -------------------------------------------------#}
+{#- Korte etiketter for deltyper (pill-badges på modellkort) -#}
+{% set part_short = {
+  'hepa': ('Filtr', 'Filter'), 'dust_bag': ('Worek', 'Bag'), 'main_brush': ('Główna', 'Main'),
+  'side_brush': ('Boczna', 'Side'), 'mop_pad': ('Mop', 'Mop pad') } %}
 {% macro model_card(m) -%}
+{% set lows = m.best_by_part|map(attribute='unit_pln')|list %}
 <a class="model-card" href="/model/{{ m.slug }}/" data-brand="{{ m.brand.slug }}"
    style="--accent:{{ m.brand.accent }};--soft:{{ m.brand.accent_soft }}">
   <div class="mc-art">
@@ -58,12 +63,14 @@
   </div>
   <div class="mc-body">
     <h3>{{ m.name }} {% if m.year %}<span class="yr">{{ m.year }}</span>{% endif %}</h3>
-    <span class="mc-cap"><span class="i-pl">Od … zł za sztukę</span><span class="i-en">From … PLN per piece</span></span>
+    <span class="mc-cap">{% if lows %}<span class="i-pl">Od {{ lows|min|pln_short }}&nbsp;zł za sztukę</span><span class="i-en">From PLN&nbsp;{{ lows|min|pln_short }} per piece</span>{% endif %}</span>
     <ul class="mc-parts">
       {% for p in m.best_by_part %}
-      <li title="{{ p.name_pl }}">
+      {% set lab = part_short.get(p.key, (p.name_pl, p.name_en)) %}
+      <li class="mc-pill" title="{{ p.name_pl }}">
         {{ svg.part_icon(p.key, 'mini') }}
-        <span class="mp-price">{{ p.unit_pln|pln_short }}</span>
+        <span class="mp-label"><span class="i-pl">{{ lab[0] }}:</span><span class="i-en">{{ lab[1] }}:</span></span>
+        <span class="mp-price">{{ p.unit_pln|pln_short }}&nbsp;zł</span>
       </li>
       {% endfor %}
     </ul>
@@ -74,19 +81,26 @@
 
 {#- «Najlepsze okazje»-kort ------------------------------------------------#}
 {% macro deal_card(d) -%}
-<a class="deal-card" href="/model/{{ d.model.slug }}/#{{ d.group.code|lower }}"
-   style="--accent:{{ d.group.brand.accent }};--soft:{{ d.group.brand.accent_soft }}">
+{% set store = d.best.store %}
+<article class="deal-card" style="--accent:{{ d.group.brand.accent }};--soft:{{ d.group.brand.accent_soft }}">
   <div class="dc-art">{{ svg.part_icon(d.group.part.key) }}</div>
   <div class="dc-body">
     <span class="dc-save">−{{ d.savings_pct }}%</span>
-    <h3><span class="i-pl">{{ d.group.part.name_pl }}</span><span class="i-en">{{ d.group.part.name_en }}</span> · {{ d.group.brand.name }} {{ d.group.series_label }}</h3>
-    <p class="dc-offer"><span class="store-badge sm" style="--s:{{ d.best.store.color }}">{{ d.best.store.name }}</span> {{ d.best.qty }}&nbsp;<span class="i-pl">szt.</span><span class="i-en">pcs</span></p>
+    <h3><a class="dc-link" href="/model/{{ d.model.slug }}/#{{ d.group.code|lower }}"><span class="i-pl">{{ d.group.part.name_pl }}</span><span class="i-en">{{ d.group.part.name_en }}</span> · {{ d.group.brand.name }} {{ d.group.series_label }}</a></h3>
+    <p class="dc-offer"><span class="store-badge sm" style="--s:{{ store.color }}">{{ store.name }}</span> {{ d.best.qty }}&nbsp;<span class="i-pl">szt.</span><span class="i-en">pcs</span></p>
     <div class="dc-price">
       <span class="dc-unit">{{ d.best.unit_pln|pln }}<small><span class="i-pl"> / szt.</span><span class="i-en"> / pc</span></small></span>
       <span class="dc-ref"><span class="i-pl">oryginał:</span><span class="i-en">original:</span> <s>{{ d.ref_unit|pln }}</s></span>
     </div>
+    <a class="dc-cta" href="{{ d.best.link }}" target="_blank" rel="nofollow sponsored noopener noreferrer">
+      {%- if store.key in ('amazon_pl', 'amazon_de') -%}
+      <span class="i-pl">Zobacz w {{ store.name }} →</span><span class="i-en">View on {{ store.name }} →</span>
+      {%- else -%}
+      <span class="i-pl">Zobacz ofertę →</span><span class="i-en">View offer →</span>
+      {%- endif -%}
+    </a>
   </div>
-</a>
+</article>
 {%- endmacro %}
 
 
@@ -114,7 +128,7 @@
              placeholder="napiszemy, gdy strona będzie gotowa" data-ph-pl="napiszemy, gdy strona będzie gotowa" data-ph-en="we'll tell you when it is ready">
       <small><span class="i-pl">Tylko po to, by dać Ci znać. Nie publikujemy go.</span><span class="i-en">Only used to notify you. Never published.</span></small>
     </div>
-    <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    <div class="hidden" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
     <button class="btn-buy suggest-btn" type="submit"><span class="i-pl">Zgłoś model</span><span class="i-en">Submit model</span></button>
     <p class="suggest-msg" role="status" aria-live="polite" hidden></p>
   </form>

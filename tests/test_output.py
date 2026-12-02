@@ -67,6 +67,42 @@ class OutputTests(unittest.TestCase):
         self.assertIn("Content-Security-Policy", h)
         self.assertIn("Strict-Transport-Security", h)
 
+    def test_html_is_single_language(self):
+        for page in self.pages():
+            html = page.read_text(encoding="utf-8")
+            self.assertNotIn('class="i-en"', html, page)
+        index = (self.dist / "index.html").read_text(encoding="utf-8")
+        self.assertIn(">modeli<", index)
+        self.assertNotIn(">models<", index)
+        self.assertIn('data-t-en="models"', index)
+
+    def test_single_suggest_form_with_hidden_honeypot(self):
+        index = (self.dist / "index.html").read_text(encoding="utf-8")
+        self.assertEqual(index.count('<form class="suggest-form"'), 1)
+        self.assertIn('class="hidden" aria-hidden="true"', index)
+        self.assertIn('name="website" tabindex="-1"', index)
+
+    def test_model_cards_label_part_prices(self):
+        index = (self.dist / "index.html").read_text(encoding="utf-8")
+        self.assertRegex(index, r"Filtr:</span>")
+        self.assertRegex(index, r"Od \d+,\d\d&nbsp;zł za sztukę")
+        self.assertNotIn("Od …", index)
+
+    def test_deal_cards_have_sponsored_cta(self):
+        index = (self.dist / "index.html").read_text(encoding="utf-8")
+        ctas = re.findall(r'<a class="dc-cta"[^>]*>', index)
+        self.assertEqual(len(ctas), 6)
+        for a in ctas:
+            self.assertIn('rel="nofollow sponsored noopener noreferrer"', a)
+
+    def test_footer_legal_pages_exist(self):
+        index = (self.dist / "index.html").read_text(encoding="utf-8")
+        for slug in ("polityka-prywatnosci", "linki-partnerskie", "kontakt"):
+            self.assertIn(f'href="/{slug}/"', index)
+            page = (self.dist / slug / "index.html").read_text(encoding="utf-8")
+            self.assertGreater(len(page), 3000)
+            self.assertIn("Amazon", page)
+
 
 class DemoModeTests(unittest.TestCase):
     def test_demo_default_is_noindex(self):

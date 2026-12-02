@@ -27,8 +27,6 @@ button,select,input{font:inherit;color:inherit}
 .switch{cursor:pointer;user-select:none}
 .switch input{width:18px;height:18px;accent-color:var(--green);margin:0}
 /* language switch */
-html[data-lang="pl"] .i-en{display:none!important}
-html[data-lang="en"] .i-pl{display:none!important}
 
 /* demo bar */
 .demo-bar{background:#fff7e0;color:#7a5200;font-size:13px;text-align:center;padding:7px 14px;border-bottom:1px solid #f1deae}
@@ -342,7 +340,7 @@ html[data-lang="en"] .i-pl{display:none!important}
 .suggest-row input,.suggest-row select{padding:11px 12px;border:1px solid var(--line-2);border-radius:10px;background:#fff;min-height:44px}
 .suggest-row input:focus,.suggest-row select:focus{outline:2px solid var(--green);outline-offset:1px;border-color:var(--green)}
 .suggest-row small{color:var(--muted);font-size:12px}
-.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.hidden{display:none!important}
 .suggest-btn{width:100%;border:0;cursor:pointer;background:var(--green-d)}
 .suggest-btn:hover{background:var(--green-d);filter:brightness(1.08)}
 .suggest-btn[disabled]{opacity:.6;cursor:wait}
@@ -352,3 +350,19 @@ html[data-lang="en"] .i-pl{display:none!important}
 .suggest-msg a{font-weight:800;text-decoration:underline}
 .no-results .suggest-box{margin-top:18px}
 .foot-suggest a{font-weight:700;color:inherit;text-decoration:underline}
+
+/* prisbadger på modellkort */
+.mc-parts{display:flex;flex-wrap:wrap;gap:6px}
+.mc-parts li.mc-pill{flex-direction:row;align-items:center;gap:5px;padding:4px 9px 4px 5px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
+.mc-pill svg{width:20px;height:20px;flex:none}
+.mp-label{font-size:11.5px;font-weight:700;color:var(--ink-2);white-space:nowrap}
+/* okazje: kort med CTA */
+.dc-link{color:inherit}.dc-link:hover{text-decoration:none}
+.dc-link::after{content:"";position:absolute;inset:0;border-radius:var(--radius)}
+.dc-cta{position:relative;z-index:2;align-self:flex-start;margin-top:4px;background:var(--green-d);color:#fff;font-weight:800;font-size:14px;padding:10px 16px;border-radius:10px;min-height:42px;display:inline-flex;align-items:center}
+.dc-cta:hover{filter:brightness(1.1);text-decoration:none}
+.deal-card:focus-within{border-color:var(--green)}
+.mc-parts{gap:5px}
+.mc-parts li.mc-pill{padding:3px 8px 3px 4px;gap:4px}
+.mc-pill svg{width:16px;height:16px}
+.mp-label,.mp-price{font-size:11px}

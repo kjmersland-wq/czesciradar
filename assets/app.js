@@ -17,6 +17,11 @@
     $$("[data-set-lang]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.setLang === lang)); });
     $$("[data-ph-pl]").forEach(function (el) { el.placeholder = el.getAttribute("data-ph-" + lang); });
     $$("option[data-pl]").forEach(function (o) { o.textContent = o.getAttribute("data-" + lang); });
+    /* HTML inneholder kun polsk tekst; engelsk ligger i data-t-en og byttes inn ved behov */
+    $$("[data-t-en]").forEach(function (el) {
+      if (el._pl === undefined) el._pl = el.innerHTML;
+      el.innerHTML = lang === "en" ? el.getAttribute("data-t-en") : el._pl;
+    });
     store.set("lang", lang);
   }
   $$("[data-set-lang]").forEach(function (b) { b.addEventListener("click", function () { applyLang(b.dataset.setLang); }); });
@@ -24,7 +29,7 @@
   applyLang(qsLang || store.get("lang") || "pl");
 
   /* ---------------- skjema: foreslå manglende modell ---------------- */
-  $$(".suggest-form").forEach(function (form) {
+  function bindSuggest(form) {
     var msg = $(".suggest-msg", form), btn = $(".suggest-btn", form), busy = false;
     var T = {
       pl: { wait: "Wysyłam…", fail: "Nie udało się wysłać zgłoszenia. Spróbuj ponownie za chwilę.", net: "Brak połączenia. Spróbuj ponownie.", exists: "Ten model już jest na stronie: ", open: "otwórz stronę", model: "Wpisz dokładną nazwę modelu (2–60 znaków)." },
@@ -52,7 +57,18 @@
         .catch(function () { show(T[lang].net, true); })
         .then(function () { busy = false; btn.disabled = false; });
     });
-  });
+  }
+  $$(".suggest-form").forEach(bindSuggest);
+  /* søkeboksen "ingen treff" gjenbruker skjemaet nederst (kun ett skjema i HTML) */
+  function mountNoResultsForm() {
+    var slot = $("#nr-slot"), src = $("#zglos-model .suggest-box");
+    if (!slot || !src || slot.firstChild) return;
+    var box = src.cloneNode(true);
+    $$("[id]", box).forEach(function (el) { el.id = el.id.replace(/^bt-/, "nr-"); });
+    $$("label[for]", box).forEach(function (l) { l.htmlFor = l.htmlFor.replace(/^bt-/, "nr-"); });
+    slot.appendChild(box);
+    bindSuggest($(".suggest-form", box));
+  }
 
   /* ---------------- forsiden: søk + merkefilter ---------------- */
   var grid = $("#model-grid");
@@ -115,6 +131,7 @@
         c.hidden = !ok; if (ok) n++;
       });
       none.hidden = n > 0;
+      if (!none.hidden) mountNoResultsForm();
       var sm = $("#nr-model"); if (!none.hidden && sm && !sm.value && input.value.trim()) sm.value = input.value.trim().slice(0, 60);
       var filtered = !!(brand || q);
       reset.hidden = !filtered;
