@@ -9,7 +9,7 @@ Miljøvariabler (alle valgfrie):
     SITE_URL        https://din-side.pages.dev   (canonical, sitemap, JSON-LD)
     EUR_PLN_RATE    4.30                          (kurs, komma eller punktum)
     DEMO_DATA       1 | 0                         (1 = noindex + robots Disallow til ekte priser er på plass)
-    AMAZON_PL_TAG / AMAZON_DE_TAG                 (partner-ID, legges på Amazon-lenker)
+    AMAZON_PL_TAG / AMAZON_DE_TAG                 (partner-ID på Amazon-lenker; PL faller tilbake til czesciradar-21)
     CONTACT_EMAIL                                 (vises på kontakt-/personvernsiden)
     ALLEGRO_LINK_TEMPLATE / CENEO_LINK_TEMPLATE   (partnerlenke-mal med {url_enc}, kun https)
     .env i prosjektroten leses automatisk (OWNER_* ignoreres bevisst)
@@ -129,19 +129,34 @@ def wrap_affiliate(template: str, url: str) -> str:
     return template.replace("{url_enc}", quote_plus(url)).replace("{url}", url)
 
 
+# Amazon Associates-tagger. PL har en fast fallback (vår egen partner-ID) hvis AMAZON_PL_TAG ikke er satt lokalt;
+# AMAZON_DE_TAG har ingen fallback (en tag fra feil marked gir ingen provisjon) – sett den i Cloudflare/GitHub.
+AMAZON_TAG_ENV = {"amazon.pl": ("AMAZON_PL_TAG", "czesciradar-21"), "amazon.de": ("AMAZON_DE_TAG", "")}
+AMAZON_STORE_HOST = {"amazon_pl": "amazon.pl", "amazon_de": "amazon.de"}
+
+
+def amazon_market(url: str, store_key: str = "") -> str | None:
+    host = (urlsplit(url).hostname or "").lower()
+    for market in AMAZON_TAG_ENV:
+        if host == market or host.endswith("." + market):
+            return market
+    return AMAZON_STORE_HOST.get(store_key)
+
+
 def offer_link(store: dict, title: str, stored_url: str | None = None) -> str:
-    """Lagret affiliate_url (feed/seed) eller bygd søkelenke. Amazon-tag byttes alltid mot AMAZON_*_TAG
-    (fjernes hvis variabelen ikke er satt, så placeholder-tags aldri havner i produksjon)."""
+    """Lagret affiliate_url (feed/seed) eller bygd søkelenke. Alle amazon.pl/amazon.de-lenker får alltid
+    riktig tag (AMAZON_PL_TAG / AMAZON_DE_TAG); en eventuell tag i den lagrede lenken byttes ut."""
     fallback = store["url_template"].replace("{q}", quote_plus(title))
     url = stored_url or fallback
     host = (urlsplit(url).hostname or "").lower()
     if urlsplit(url).scheme != "https" or host == "example.com" or host.endswith((".example.com", ".example", ".invalid", ".test")):
         url = fallback  # ingen døde/placeholder-lenker: bruk butikkens ekte søkeside
-    env_name = {"amazon_pl": "AMAZON_PL_TAG", "amazon_de": "AMAZON_DE_TAG"}.get(store["key"])
-    if env_name:
+    market = amazon_market(url, store["key"])
+    if market:
+        env_name, default = AMAZON_TAG_ENV[market]
         parts = urlsplit(url)
         q = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != "tag"]
-        tag = os.environ.get(env_name, "")
+        tag = (os.environ.get(env_name) or default).strip()
         if tag:
             q.append(("tag", tag))
         url = urlunsplit(parts._replace(query=urlencode(q)))
@@ -393,6 +408,12 @@ def main() -> None:
         shutil.rmtree(DIST)
     DIST.mkdir(parents=True)
     shutil.copytree(ROOT / "assets", DIST / "assets")
+    # filer som må ligge i rota uendret (f.eks. Google Search Console-verifisering): static/* -> dist/*
+    static_dir = ROOT / "static"
+    if static_dir.is_dir():
+        for f in sorted(static_dir.iterdir()):
+            if f.is_file():
+                shutil.copy(f, DIST / f.name)
     # filer nettlesere/plattformer forventer i roten
     for src, dst in (("icons/favicon.ico", "favicon.ico"), ("icons/apple-touch-icon.png", "apple-touch-icon.png"),
                      ("site.webmanifest", "site.webmanifest")):
@@ -423,7 +444,7 @@ def main() -> None:
     index_html = env.get_template("index.html").render(
         **common,
         page_title=f"{SITE_NAME} – cena za sztukę. Bez zgadywania. | Części do Roborock, Dreame, Xiaomi, iRobot",
-        page_description="Filtry, szczotki, worki i mopy do robotów Roborock, Dreame, Xiaomi i iRobot. Porównujemy cenę za sztukę – Amazon.pl, Amazon.de, Allegro, Ceneo. Bez zgadywania.",
+        page_description="Filtry, szczotki, worki i mopy do robotów Roborock, Dreame, Xiaomi i iRobot. Porównujemy cenę za sztukę – Amazon.pl i Amazon.de. Bez zgadywania.",
         canonical=SITE_URL + "/", body_class="home",
         jsonld={"@context": "https://schema.org", "@type": "WebSite", "name": SITE_NAME, "url": SITE_URL + "/",
                 "inLanguage": "pl-PL", "image": SITE_URL + "/assets/og/default.png",
@@ -462,8 +483,8 @@ def main() -> None:
             model=m, sections=sections, filters=filters, matrix=matrix, faq=faq,
             related=[x for x in cols if x is not m][:4], body_class="model",
             page_title=f"Części do {m['brand']['name']} {m['name']} – filtry, szczotki, worki, mopy | Cena za sztukę",
-            page_description=(f"Jakie części pasują do {m['brand']['name']} {m['name']}? {m['offer_count']} ofert z Amazon.pl, "
-                              f"Amazon.de i Allegro – porównane po cenie za sztukę.{hepa}"),
+            page_description=(f"Jakie części pasują do {m['brand']['name']} {m['name']}? {m['offer_count']} ofert z Amazon.pl "
+                              f"i Amazon.de – porównane po cenie za sztukę.{hepa}"),
             canonical=url, jsonld=jsonld_model(m, faq, url),
         )
         write(DIST / "model" / m["slug"] / "index.html", html)

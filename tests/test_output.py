@@ -109,11 +109,27 @@ class OutputTests(unittest.TestCase):
             self.assertIsNone(bad.search(page.read_text(encoding="utf-8")), page)
         index = (self.dist / "index.html").read_text(encoding="utf-8")
         self.assertRegex(index, r'href="https://www\.amazon\.(pl|de)/s\?k=')
-        self.assertNotIn("tag=czesciradar", index)  # placeholder-tag skal aldri publiseres
+        self.assertIn("tag=czesciradar-21", index)  # PL-fallback når AMAZON_PL_TAG ikke er satt
+        self.assertNotIn("tag=czesciradar0b", index)  # gammel DE-placeholder skal ikke lenger brukes
+
+    def test_google_verification_file_in_dist_root(self):
+        f = self.dist / "googleb69a69238e62ab6c.html"
+        self.assertEqual(f.read_text(encoding="utf-8"), "google-site-verification: googleb69a69238e62ab6c.html")
+
+    def test_all_offer_links_are_tagged_amazon_search_links(self):
+        index_and_models = list(self.dist.glob("model/*/index.html"))
+        self.assertTrue(index_and_models)
+        for page in index_and_models:
+            html = page.read_text(encoding="utf-8")
+            hrefs = re.findall(r'href="(https://[^"]*(?:amazon|allegro|ceneo)[^"]*)"', html)
+            for h in hrefs:
+                self.assertRegex(h, r"^https://www\.amazon\.(pl|de)/s\?k=", page)
+            for h in (x for x in hrefs if "amazon.pl" in x):
+                self.assertIn("tag=czesciradar-21", h)
 
     def test_info_bar_replaces_demo_banner(self):
         index = (self.dist / "index.html").read_text(encoding="utf-8")
-        self.assertIn("Porównujemy ceny za sztukę w sklepach w Polsce i Niemczech (Amazon.pl, Amazon.de, Allegro).", index)
+        self.assertIn("Porównujemy ceny za sztukę w sklepach w Polsce i Niemczech (Amazon.pl, Amazon.de).", index)
         self.assertNotIn("Wersja demonstracyjna", index)
 
 
