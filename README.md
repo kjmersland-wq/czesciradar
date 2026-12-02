@@ -11,10 +11,12 @@ python build.py                      # genererer dist/
 python -m http.server 8000 --directory dist   # forhåndsvis på http://localhost:8000
 ```
 
+> Før lansering: se **[LAUNCH.md](LAUNCH.md)**.
+
 ## Cloudflare Pages
 | Innstilling | Verdi |
 |---|---|
-| Build command | `python build.py` |
+| Build command | `pip install -r requirements.txt && python build.py` |
 | Build output directory | `dist` |
 | Env: `PYTHON_VERSION` | `3.12` (eller la `.python-version` styre) |
 | Env: `SITE_URL` | f.eks. `https://dittdomene.pl` (canonical, sitemap, JSON-LD) |
@@ -67,3 +69,7 @@ Generert med `python tools/make_brand_assets.py` (krever `fonttools pillow playw
 `assets/brand/` logo (SVG med tekst som vektorbaner + PNG), `assets/icons/` favicon (SVG/ICO/16/32/48), `apple-touch-icon` 180, `icon-192/512`, `icon-maskable-512`,
 `assets/og/` default 1200×630, twitter 1200×600, linkedin 1200×627, square 1080×1080, story 1080×1920, x-header 1500×500, facebook-cover 1640×624, avatar 800×800
 og `og/model/<slug>.png` (1200×630) for hver modellside. Slagord: **«Cena za sztukę. Bez zgadywania.»** Endret du priser/modeller? Kjør skriptet på nytt for å oppdatere modellbildene.
+
+## Ekte tilbudsdata
+`python import_offers.py data/offers.csv --dry-run` validerer og viser enhetspris; `--replace` bytter ut eksempeldata. Mal: `data/offers.example.csv`.
+Legg `data/offers.csv` i repoet, så importerer nattjobben den før bygging. Env `CONTACT_EMAIL` vises på kontakt- og personvernsiden.

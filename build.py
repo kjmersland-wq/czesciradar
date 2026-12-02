@@ -10,6 +10,7 @@ Miljøvariabler (alle valgfrie):
     EUR_PLN_RATE    4.30                          (kurs, komma eller punktum)
     DEMO_DATA       1 | 0                         (viser/skjuler demo-banner)
     AMAZON_PL_TAG / AMAZON_DE_TAG                 (partner-ID, legges på Amazon-lenker)
+    CONTACT_EMAIL                                 (vises på kontakt-/personvernsiden)
     ALLEGRO_LINK_TEMPLATE / CENEO_LINK_TEMPLATE   (partnerlenke-mal med {url_enc}, kun https)
     .env i prosjektroten leses automatisk (OWNER_* ignoreres bevisst)
 """
@@ -40,6 +41,7 @@ DIST = ROOT / "dist"
 
 SITE_NAME = "CzęściRadar"
 SITE_URL = (os.environ.get("SITE_URL") or "https://czesciradar.com").rstrip("/")
+CONTACT_EMAIL = (os.environ.get("CONTACT_EMAIL") or "").strip()
 DEMO = ((os.environ.get("DEMO_DATA") or "1").strip().lower() not in ("0", "false", "no"))
 # Leses for fremtidig bruk; ingen annonse-/Awin-kode injiseres før samtykkeløsning (CMP) er på plass.
 AWIN_PUBLISHER_ID = os.environ.get("AWIN_PUBLISHER_ID", "")
@@ -181,6 +183,8 @@ def load(conv: CurrencyConverter) -> dict:
         sys.exit("Parser-avvik mot declared_qty:\n  " + "\n  ".join(problems))
 
     for g in groups.values():
+        if not g["offers"]:  # gruppe uten tilbud (f.eks. etter feed-import) vises ikke
+            continue
         g["offers"].sort(key=lambda o: (o["unit_pln"], o["total_pln"]))
         if len(g["offers"]) < 2:
             print(f"ADVARSEL: gruppe {g['code']} har under 2 tilbud", file=sys.stderr)
@@ -196,6 +200,7 @@ def load(conv: CurrencyConverter) -> dict:
         g["models"].sort(key=lambda m: m["id"])
 
     for m in models.values():
+        m["groups"] = [g for g in m["groups"] if g["offers"]]
         m["groups"].sort(key=lambda g: (g["part"]["sort_order"], g["id"]))
         by_part: dict[str, dict] = {}
         for g in m["groups"]:
@@ -214,7 +219,7 @@ def load(conv: CurrencyConverter) -> dict:
 
 # ------------------------------------------------------------------ page data
 def deals(groups: dict) -> list[dict]:
-    cands = [g for g in groups.values() if g["savings_pct"] > 0]
+    cands = [g for g in groups.values() if g["offers"] and g["savings_pct"] > 0]
     cands.sort(key=lambda g: (-g["savings_pct"], g["code"]))
     out, per_part = [], defaultdict(int)
     for g in cands:
@@ -324,7 +329,7 @@ def main() -> None:
     models = sorted(d["models"].values(), key=lambda m: (m["brand_id"], -m["popularity"]))
 
     common = dict(
-        site=dict(name=SITE_NAME, demo=DEMO), rate=conv.eur_pln, brands=brands, asset_v=asset_v,
+        site=dict(name=SITE_NAME, demo=DEMO), contact_email=CONTACT_EMAIL, rate=conv.eur_pln, brands=brands, asset_v=asset_v,
         updated_pl=pl_date(d["updated"]), updated_iso=d["updated"],
         og_image=SITE_URL + "/assets/og/default.png",
         og_alt="CzęściRadar – cena za sztukę. Bez zgadywania. Części do robotów sprzątających.",
@@ -351,7 +356,7 @@ def main() -> None:
                 "description": "Porównywarka cen części do robotów sprzątających – cena za sztukę, PLN i EUR."},
         models=models, models_json=models_json, deals=deals(d["groups"]), examples=examples,
         quick=["S8", "Dreame L20", "Roomba j7+", "Q Revo"],
-        stats=dict(models=len(models), groups=len(d["groups"]), offers=total_offers),
+        stats=dict(models=len(models), groups=sum(1 for g in d["groups"].values() if g["offers"]), offers=total_offers),
     )
     write(DIST / "index.html", index_html)
 
@@ -387,11 +392,22 @@ def main() -> None:
         )
         write(DIST / "model" / m["slug"] / "index.html", html)
 
+    # ---- juridiske sider
+    legal = [("privacy", "polityka-prywatnosci", "Polityka prywatności", "Jak CzęściRadar traktuje Twoje dane: bez kont, bez śledzenia, bez reklam."),
+             ("affiliate", "linki-partnerskie", "Linki partnerskie i cookies", "Jako Partner Amazon zarabiam na kwalifikujących się zakupach. Co to znaczy dla Ciebie."),
+             ("contact", "kontakt", "Kontakt", "Napisz do CzęściRadar – błąd w cenie, brakujący model albo pomysł.")]
+    if not CONTACT_EMAIL and not DEMO:
+        print("ADVARSEL: CONTACT_EMAIL er ikke satt – kontaktside og personvern mangler e-post.", file=sys.stderr)
+    for page, slug, title, desc in legal:
+        write(DIST / slug / "index.html", env.get_template("legal.html").render(
+            **common, legal_page=page, legal_title_pl=title, page_title=f"{title} | {SITE_NAME}", page_description=desc,
+            canonical=f"{SITE_URL}/{slug}/", jsonld=None, body_class="legal-page"))
+
     # ---- 404, sitemap, robots, _headers
     write(DIST / "404.html", env.get_template("404.html").render(
         **common, page_title=f"Nie znaleziono strony | {SITE_NAME}", page_description="Tej strony nie ma, ale części znajdziesz na stronie głównej.",
         canonical=SITE_URL + "/", jsonld=None, body_class="notfound"))
-    urls = [("/", "1.0")] + [(f"/model/{m['slug']}/", "0.8") for m in models]
+    urls = [("/", "1.0")] + [(f"/model/{m['slug']}/", "0.8") for m in models] + [(f"/{s}/", "0.3") for _, s, _, _ in legal]
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for path, prio in urls:

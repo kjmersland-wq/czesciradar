@@ -1,0 +1,11 @@
+<h1><span class="i-pl">Kontakt</span><span class="i-en">Contact</span></h1>
+<div class="i-pl">
+  <p>Znalazłeś błąd w cenie, brakuje Ci modelu robota albo masz pomysł? Napisz – odpowiadam osobiście.</p>
+  <p class="contact-line">{% if contact_email %}<a class="btn-buy" style="display:inline-flex;padding:12px 22px" href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% else %}<em>Adres e-mail zostanie uzupełniony przed startem serwisu.</em>{% endif %}</p>
+  <p>Serwis prowadzi osoba fizyczna. Nie jesteśmy sklepem – nie sprzedajemy części i nie obsługujemy zamówień. Reklamacje dotyczą sprzedawcy, u którego kupujesz.</p>
+</div>
+<div class="i-en">
+  <p>Spotted a wrong price, missing a robot model, or have an idea? Write to me – I reply personally.</p>
+  <p class="contact-line">{% if contact_email %}<a class="btn-buy" style="display:inline-flex;padding:12px 22px" href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% else %}<em>The e-mail address will be added before launch.</em>{% endif %}</p>
+  <p>The site is run by a private individual. We are not a shop – we do not sell parts or handle orders. Complaints go to the seller you buy from.</p>
+</div>

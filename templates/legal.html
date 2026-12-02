@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import t %}
+{% block main %}
+<section class="section">
+  <div class="wrap legal">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">{{ t('Strona główna', 'Home') }}</a><span>/</span><span aria-current="page">{{ legal_title_pl }}</span></nav>
+    {% include "legal/" ~ legal_page ~ ".html" %}
+    <p class="legal-date"><span class="i-pl">Ostatnia aktualizacja: {{ updated_pl }}.</span><span class="i-en">Last updated: {{ updated_iso }}.</span></p>
+  </div>
+</section>
+{% endblock %}
