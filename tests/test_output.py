@@ -79,7 +79,7 @@ class OutputTests(unittest.TestCase):
     def test_single_suggest_form_with_hidden_honeypot(self):
         index = (self.dist / "index.html").read_text(encoding="utf-8")
         self.assertEqual(index.count('<form class="suggest-form"'), 1)
-        self.assertIn('class="hidden" aria-hidden="true"', index)
+        self.assertIn('class="hidden" style="display:none" aria-hidden="true"', index)
         self.assertIn('name="website" tabindex="-1"', index)
 
     def test_model_cards_label_part_prices(self):
@@ -102,6 +102,19 @@ class OutputTests(unittest.TestCase):
             page = (self.dist / slug / "index.html").read_text(encoding="utf-8")
             self.assertGreater(len(page), 3000)
             self.assertIn("Amazon", page)
+
+    def test_no_placeholder_or_dead_outbound_links(self):
+        bad = re.compile(r'href="(?:#"|https?://(?:[\w.-]*\.)?example\.(?:com|org)|http://)')
+        for page in self.pages():
+            self.assertIsNone(bad.search(page.read_text(encoding="utf-8")), page)
+        index = (self.dist / "index.html").read_text(encoding="utf-8")
+        self.assertRegex(index, r'href="https://www\.amazon\.(pl|de)/s\?k=')
+        self.assertNotIn("tag=czesciradar", index)  # placeholder-tag skal aldri publiseres
+
+    def test_info_bar_replaces_demo_banner(self):
+        index = (self.dist / "index.html").read_text(encoding="utf-8")
+        self.assertIn("Porównujemy ceny za sztukę w sklepach w Polsce i Niemczech (Amazon.pl, Amazon.de, Allegro).", index)
+        self.assertNotIn("Wersja demonstracyjna", index)
 
 
 class DemoModeTests(unittest.TestCase):

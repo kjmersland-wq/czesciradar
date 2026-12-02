@@ -8,7 +8,7 @@ Cloudflare Pages:  Build command  = python build.py
 Miljøvariabler (alle valgfrie):
     SITE_URL        https://din-side.pages.dev   (canonical, sitemap, JSON-LD)
     EUR_PLN_RATE    4.30                          (kurs, komma eller punktum)
-    DEMO_DATA       1 | 0                         (viser/skjuler demo-banner)
+    DEMO_DATA       1 | 0                         (1 = noindex + robots Disallow til ekte priser er på plass)
     AMAZON_PL_TAG / AMAZON_DE_TAG                 (partner-ID, legges på Amazon-lenker)
     CONTACT_EMAIL                                 (vises på kontakt-/personvernsiden)
     ALLEGRO_LINK_TEMPLATE / CENEO_LINK_TEMPLATE   (partnerlenke-mal med {url_enc}, kun https)
@@ -132,7 +132,11 @@ def wrap_affiliate(template: str, url: str) -> str:
 def offer_link(store: dict, title: str, stored_url: str | None = None) -> str:
     """Lagret affiliate_url (feed/seed) eller bygd søkelenke. Amazon-tag byttes alltid mot AMAZON_*_TAG
     (fjernes hvis variabelen ikke er satt, så placeholder-tags aldri havner i produksjon)."""
-    url = stored_url or store["url_template"].replace("{q}", quote_plus(title))
+    fallback = store["url_template"].replace("{q}", quote_plus(title))
+    url = stored_url or fallback
+    host = (urlsplit(url).hostname or "").lower()
+    if urlsplit(url).scheme != "https" or host == "example.com" or host.endswith((".example.com", ".example", ".invalid", ".test")):
+        url = fallback  # ingen døde/placeholder-lenker: bruk butikkens ekte søkeside
     env_name = {"amazon_pl": "AMAZON_PL_TAG", "amazon_de": "AMAZON_DE_TAG"}.get(store["key"])
     if env_name:
         parts = urlsplit(url)

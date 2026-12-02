@@ -29,7 +29,7 @@ button,select,input{font:inherit;color:inherit}
 /* language switch */
 
 /* demo bar */
-.demo-bar{background:#fff7e0;color:#7a5200;font-size:13px;text-align:center;padding:7px 14px;border-bottom:1px solid #f1deae}
+.info-bar{background:var(--ink);color:#e2e8f0;font-size:13px;font-weight:600;text-align:center;padding:8px 14px}
 
 /* header */
 .site-header{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.88);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--line)}
