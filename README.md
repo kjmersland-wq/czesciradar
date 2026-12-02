@@ -62,7 +62,7 @@ python accounting_log.py report --year 2026
 Filen `private/ewidencja_sprzedazy_2026.csv` (rettigheter 0600) summeres per kalenderkvartal. Grensen er 10 813,50 PLN (225 % av 4 806 PLN);
 varsler ved 75 %, 90 % og overskridelse. Endre med `QUARTERLY_LIMIT_PLN`. Verktøyet er et hjelpemiddel – sjekk selv vilkårene
 for działalność nierejestrowana (bl.a. at du ikke har hatt registrert virksomhet siste 60 mnd) og skatt med doradca podatkowy.
-AdSense/Awin-ID-ene leses, men ingen annonse- eller sporingskode injiseres før en samtykkeløsning (CMP) er på plass.
+AdSense-ID-en leses, men ingen annonse- eller sporingskode injiseres før en samtykkeløsning (CMP) er på plass.
 
 ## Merkevare (logo, ikoner, delingsbilder)
 Generert med `python tools/make_brand_assets.py` (krever `fonttools pillow playwright`; kun lokalt – resultatet er committet, så Cloudflare trenger det ikke).
@@ -72,7 +72,7 @@ og `og/model/<slug>.png` (1200×630) for hver modellside. Slagord: **«Cena za s
 
 ## Ekte tilbudsdata
 `python import_offers.py data/offers.csv --dry-run` validerer og viser enhetspris; `--replace` bytter ut eksempeldata. Mal: `data/offers.example.csv`.
-Nattjobben kjører `python fetch_prices.py && python build.py`: `fetch_prices.py` henter Awin-feeden (`AWIN_FEED_URL`, GitHub-secret; tom = hoppes over) og lagrer rader med `source='awin'`. Test lokalt uten nettverk: `python fetch_prices.py --sample`. Manuelt CSV-import via `import_offers.py` fungerer fortsatt. Env `CONTACT_EMAIL` vises på kontakt- og personvernsiden.
+Nattjobben kjører `python build.py`. Manuelt CSV-import via `import_offers.py` fungerer fortsatt. Env `CONTACT_EMAIL` vises på kontakt- og personvernsiden.
 
 
 ## Modellforslag ("Brakuje Twojego modelu?")

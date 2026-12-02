@@ -82,7 +82,7 @@ CREATE TABLE offers (
     unit_price_pln      REAL NOT NULL,             -- samme, omregnet (kurs ved lagring; build.py regner på nytt)
     is_original         INTEGER NOT NULL CHECK (is_original IN (0, 1)),
     affiliate_url       TEXT,                      -- NULL => bygges fra butikkens url_template
-    source              TEXT NOT NULL DEFAULT 'seed',   -- seed | csv | awin | ...
+    source              TEXT NOT NULL DEFAULT 'seed',   -- seed | csv | ...
     last_updated        TEXT NOT NULL              -- ISO-dato
 );
 

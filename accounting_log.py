@@ -2,7 +2,7 @@
 """Lokal ewidencja sprzedaży for działalność nierejestrowana (kun din PC).
 
 Leser OWNER_PESEL og OWNER_FULL_NAME fra .env, logger utbetalinger fra
-Amazon/Awin/AdSense til private/ewidencja_sprzedazy_2026.csv (ligger i .gitignore),
+Amazon/AdSense til private/ewidencja_sprzedazy_2026.csv (ligger i .gitignore),
 summerer per kalenderkvartal og varsler når du nærmer deg kvartalsgrensen.
 
     python accounting_log.py add --date 2026-03-31 --source amazon --amount 42,50
@@ -31,7 +31,7 @@ from envfile import load_env
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_LIMIT = Decimal("10813.50")  # 225 % av minstelønn 4 806 PLN (2026) per kvartal
-SOURCES = {"amazon": "Amazon Associates", "awin": "Awin", "adsense": "Google AdSense", "annet": "Annet"}
+SOURCES = {"amazon": "Amazon Associates", "adsense": "Google AdSense", "annet": "Annet"}
 HEADER = ["lp", "data_przychodu", "zrodlo", "opis", "kwota_oryginalna", "waluta", "kurs_do_PLN", "kwota_PLN"]
 WARN_LEVELS = (Decimal("0.75"), Decimal("0.90"), Decimal("1.00"))
 

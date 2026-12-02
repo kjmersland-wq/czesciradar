@@ -45,7 +45,7 @@ class LogicTests(unittest.TestCase):
     def test_roundtrip_and_eur(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "private" / "e.csv"
-            e = [acc.Entry(date(2026, 2, 3), "Awin", "n", D("12.40"), "EUR", D("4.2815"), acc.money(D("12.40") * D("4.2815")))]
+            e = [acc.Entry(date(2026, 2, 3), "Amazon Associates", "n", D("12.40"), "EUR", D("4.2815"), acc.money(D("12.40") * D("4.2815")))]
             acc.write_entries(p, e, "Jan Test", VALID)
             back = acc.read_entries(p)
             self.assertEqual(back[0].pln, D("53.09"))

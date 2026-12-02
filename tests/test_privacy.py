@@ -22,7 +22,7 @@ class PrivacyTests(unittest.TestCase):
 
     def test_env_example_has_no_values(self):
         txt = (ROOT / ".env.example").read_text()
-        for key in ("OWNER_PESEL", "OWNER_FULL_NAME", "AMAZON_PL_TAG", "AMAZON_DE_TAG", "AWIN_PUBLISHER_ID", "ADSENSE_CLIENT_ID"):
+        for key in ("OWNER_PESEL", "OWNER_FULL_NAME", "AMAZON_PL_TAG", "AMAZON_DE_TAG", "ADSENSE_CLIENT_ID"):
             self.assertRegex(txt, rf'(?m)^{key}=""$')
 
     def test_git_ignores_env_and_private(self):

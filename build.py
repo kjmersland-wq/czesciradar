@@ -44,8 +44,7 @@ SITE_NAME = "CzęściRadar"
 SITE_URL = (os.environ.get("SITE_URL") or "https://czesciradar.com").rstrip("/")
 CONTACT_EMAIL = (os.environ.get("CONTACT_EMAIL") or "").strip()
 DEMO = ((os.environ.get("DEMO_DATA") or "1").strip().lower() not in ("0", "false", "no"))
-# Leses for fremtidig bruk; ingen annonse-/Awin-kode injiseres før samtykkeløsning (CMP) er på plass.
-AWIN_PUBLISHER_ID = os.environ.get("AWIN_PUBLISHER_ID", "")
+# Leses for fremtidig bruk; ingen annonsekode injiseres før samtykkeløsning (CMP) er på plass.
 ADSENSE_CLIENT_ID = os.environ.get("ADSENSE_CLIENT_ID", "")
 
 MONTHS_PL = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia",
