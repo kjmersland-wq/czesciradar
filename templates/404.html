@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% import "partials/svgs.html" as svg %}
+{% from "partials/macros.html" import t %}
+{% block main %}
+<section class="section">
+  <div class="wrap" style="text-align:center;max-width:560px">
+    <div style="width:140px;margin:0 auto 10px">{{ svg.robot('roborock') }}</div>
+    <h1 style="font-size:34px;font-weight:800">{{ t('Ups, robot zgubił drogę', 'Oops, the robot got lost') }}</h1>
+    <p class="lead" style="margin:12px auto 22px">
+      <span class="i-pl">Tej strony nie ma, ale spokojnie – części znajdziesz od razu na stronie głównej.</span>
+      <span class="i-en">That page doesn’t exist, but no worries – you’ll find the parts right on the home page.</span>
+    </p>
+    <a class="btn-buy" style="display:inline-flex;padding:13px 26px" href="/">{{ t('Wróć na start →', 'Back to start →') }}</a>
+  </div>
+</section>
+{% endblock %}

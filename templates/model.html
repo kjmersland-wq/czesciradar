@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% import "partials/svgs.html" as svg %}
+{% from "partials/macros.html" import t, offer_row, model_card %}
+
+{% block main %}
+{% set acc = model.brand.accent %}
+<section class="model-hero" style="--accent:{{ acc }};--soft:{{ model.brand.accent_soft }}">
+  <div class="wrap mh-grid">
+    <div class="mh-copy">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="/">{{ t('Strona główna', 'Home') }}</a><span>/</span>
+        <a href="/#modele" data-brand-link="{{ model.brand.slug }}">{{ model.brand.name }}</a><span>/</span>
+        <span aria-current="page">{{ model.name }}</span>
+      </nav>
+      <span class="brand-badge lg">{{ model.brand.name }}</span>
+      <h1>
+        <span class="i-pl">Części do {{ model.brand.name }} {{ model.name }}: filtry, szczotki, worki i mopy</span>
+        <span class="i-en">Spare parts for the {{ model.brand.name }} {{ model.name }}: filters, brushes, bags and mop pads</span>
+      </h1>
+      <p class="lead"><span class="i-pl">{{ model.summary_pl }}</span><span class="i-en">{{ model.summary_en }}</span></p>
+      <ul class="mh-best">
+        {% for p in model.best_by_part %}
+        <li>
+          {{ svg.part_icon(p.key, 'mini') }}
+          <span class="mh-lbl"><span class="i-pl">{{ p.name_pl }}</span><span class="i-en">{{ p.name_en }}</span></span>
+          <b>{{ p.unit_pln|pln }}</b><small><span class="i-pl">/ szt. od</span><span class="i-en">/ pc from</span></small>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="mh-art" aria-hidden="true">
+      {{ svg.robot(model.brand.slug, 'big') }}
+      <div class="orbit o1">{{ svg.part_icon('hepa') }}</div>
+      <div class="orbit o2">{{ svg.part_icon('side_brush') }}</div>
+      <div class="orbit o3">{{ svg.part_icon('mop_pad') }}</div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="toolbar" role="region" aria-label="{{ 'Filtry' }}">
+      <div class="filter-chips" role="group" aria-label="Typ części">
+        <button type="button" class="chip is-on" data-filter="all" aria-pressed="true">{{ t('Wszystkie części', 'All parts') }} <em>{{ sections|length }}</em></button>
+        {% for f in filters %}
+        <button type="button" class="chip" data-filter="{{ f.key }}" aria-pressed="false">{{ t(f.pl, f.en) }} <em>{{ f.count }}</em></button>
+        {% endfor %}
+      </div>
+      <div class="selects">
+        <label>
+          <span class="i-pl">Sortuj</span><span class="i-en">Sort</span>
+          <select id="sort">
+            <option value="unit-asc" data-pl="Cena za sztukę: rosnąco" data-en="Price per piece: low → high">Cena za sztukę: rosnąco</option>
+            <option value="unit-desc" data-pl="Cena za sztukę: malejąco" data-en="Price per piece: high → low">Cena za sztukę: malejąco</option>
+            <option value="total-asc" data-pl="Cena zestawu: rosnąco" data-en="Pack price: low → high">Cena zestawu: rosnąco</option>
+          </select>
+        </label>
+        <label>
+          <span class="i-pl">Typ</span><span class="i-en">Type</span>
+          <select id="kind">
+            <option value="all" data-pl="Oryginały i zamienniki" data-en="Originals &amp; compatible">Oryginały i zamienniki</option>
+            <option value="original" data-pl="Tylko oryginały" data-en="Originals only">Tylko oryginały</option>
+            <option value="replacement" data-pl="Tylko zamienniki" data-en="Compatible only">Tylko zamienniki</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <p class="rate-note aff-note">
+      {{ svg.icon('tag') }}
+      <span class="i-pl">Linki do sklepów są linkami afiliacyjnymi – jako Partner Amazon zarabiam na kwalifikujących się zakupach, a Ty płacisz tyle samo. <a href="#affiliate">Więcej</a></span>
+      <span class="i-en">Store links are affiliate links – as an Amazon Associate I earn from qualifying purchases, at no extra cost to you. <a href="#affiliate">More</a></span>
+    </p>
+    <p class="rate-note">
+      {{ svg.icon('swap') }}
+      <span class="i-pl">Oferty z Amazon.de są przeliczone z EUR na PLN po kursie 1&nbsp;€ = {{ rate|pln_num }}&nbsp;zł, żeby można je było porównać z Amazon.pl i Allegro.</span>
+      <span class="i-en">Amazon.de offers are converted from EUR to PLN at €1 = PLN {{ rate|pln_num }} so they can be compared with Amazon.pl and Allegro.</span>
+    </p>
+
+    {% for s in sections %}
+    <section class="part-section" id="{{ s.code|lower }}" data-cat="{{ s.part.filter_group }}"
+             style="--accent:{{ acc }};--soft:{{ model.brand.accent_soft }}">
+      <header class="ps-head">
+        <div class="ps-art">{{ svg.part_icon(s.part.key) }}</div>
+        <div class="ps-title">
+          <h2><span class="i-pl">{{ s.part.name_pl }}</span><span class="i-en">{{ s.part.name_en }}</span> – {{ model.brand.name }} {{ s.series_label }}</h2>
+          {% if s.note_pl %}<p class="ps-note"><span class="i-pl">{{ s.note_pl }}</span><span class="i-en">{{ s.note_en }}</span></p>{% endif %}
+          <p class="ps-fits">
+            {% if s.other_models %}
+              <span class="i-pl">Pasuje także do:</span><span class="i-en">Also fits:</span>
+              {% for om in s.other_models %}<a class="fit-chip" href="/model/{{ om.slug }}/">{{ om.name }}</a>{% endfor %}
+            {% else %}
+              <span class="i-pl">Pasuje tylko do tego modelu.</span><span class="i-en">Fits this model only.</span>
+            {% endif %}
+          </p>
+        </div>
+        <div class="ps-best">
+          <span class="lbl"><span class="i-pl">Najtaniej za sztukę</span><span class="i-en">Cheapest per piece</span></span>
+          <strong>{{ s.best.unit_pln|pln }}</strong>
+          <span class="cnt">{{ s.offers|length }} <span class="i-pl">ofert</span><span class="i-en">offers</span></span>
+        </div>
+      </header>
+      <ul class="offers" role="list">
+        {% for o in s.offers %}{{ offer_row(o) }}{% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+    <p class="empty" id="no-offers" hidden>
+      <span class="i-pl">Brak ofert dla wybranych filtrów.</span><span class="i-en">No offers match the selected filters.</span>
+    </p>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>{{ t('Macierz zgodności', 'Compatibility matrix') }}</h2>
+      <p><span class="i-pl">Które części są wspólne dla modeli {{ model.brand.name }}. Kolumna wybranego modelu jest podświetlona.</span><span class="i-en">Which parts are shared across {{ model.brand.name }} models. The selected model's column is highlighted.</span></p>
+    </div>
+    <div class="matrix-wrap">
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th scope="col">{{ t('Część', 'Part') }}</th>
+            {% for c in matrix.cols %}
+            <th scope="col" class="{{ 'is-this' if c.slug == model.slug }}"><a href="/model/{{ c.slug }}/">{{ c.name }}</a></th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in matrix.rows %}
+          <tr>
+            <th scope="row"><a href="#{{ r.code|lower }}">{{ svg.part_icon(r.part.key, 'tiny') }} <span class="i-pl">{{ r.part.name_pl }}</span><span class="i-en">{{ r.part.name_en }}</span> <small>{{ r.series_label }}</small></a></th>
+            {% for c in matrix.cols %}
+            <td class="{{ 'is-this' if c.slug == model.slug }}">
+              {% if c.slug in r.model_slugs %}<span class="yes" aria-label="tak">{{ svg.icon('check') }}</span>{% else %}<span class="no" aria-label="nie">–</span>{% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap faq-wrap">
+    <div class="sec-head"><h2>{{ t('Najczęstsze pytania', 'FAQ') }}</h2></div>
+    {% for f in faq %}
+    <details class="faq">
+      <summary><span class="i-pl">{{ f.q_pl }}</span><span class="i-en">{{ f.q_en }}</span></summary>
+      <p><span class="i-pl">{{ f.a_pl }}</span><span class="i-en">{{ f.a_en }}</span></p>
+    </details>
+    {% endfor %}
+  </div>
+</section>
+
+{% if related %}
+<section class="section section-alt">
+  <div class="wrap">
+    <div class="sec-head"><h2><span class="i-pl">Inne modele {{ model.brand.name }}</span><span class="i-en">Other {{ model.brand.name }} models</span></h2></div>
+    <div class="model-grid">{% for m in related %}{{ model_card(m) }}{% endfor %}</div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

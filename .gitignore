@@ -1,0 +1,22 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# NB: data/ (parts.db) og dist/ er BEVISST med i repoet.
+# Cloudflare Pages kan bygge dist/ selv, men committet dist/ gjør at
+# nattjobben i GitHub Actions kan vise diff på det som faktisk publiseres.
+
+# --- Hemmeligheter og private data: ALDRI i repoet ---
+.env
+.env.*
+!.env.example
+private/

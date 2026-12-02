@@ -1,0 +1,90 @@
+{% import "partials/svgs.html" as svg %}
+
+{#- Tospråklig tekst: PL er standard, EN vises når html[data-lang=en] -#}
+{% macro t(pl, en) -%}
+<span class="i-pl">{{ pl }}</span><span class="i-en">{{ en }}</span>
+{%- endmacro %}
+
+{#- En enkelt tilbudsrad ---------------------------------------------------#}
+{% macro offer_row(o, best_label=True) -%}
+<li class="offer{% if o.is_best %} is-best{% endif %}"
+    data-unit="{{ o.unit_pln }}" data-total="{{ o.total_pln }}"
+    data-kind="{{ 'original' if o.is_original else 'replacement' }}">
+  <div class="o-main">
+    <div class="o-store">
+      <span class="store-badge" style="--s:{{ o.store.color }}">{{ o.store.name }}</span>
+      <span class="country">{{ o.store.country }}</span>
+    </div>
+    <p class="o-title">{{ o.title }}</p>
+    <div class="o-tags">
+      {% if o.is_original %}
+        <span class="tag tag-orig">{{ svg.icon('shield') }}<span class="i-pl">Oryginał</span><span class="i-en">Original</span></span>
+      {% else %}
+        <span class="tag tag-repl"><span class="i-pl">Zamiennik</span><span class="i-en">Compatible</span></span>
+      {% endif %}
+      <span class="tag tag-pack">{{ o.qty }}&nbsp;<span class="i-pl">szt.</span><span class="i-en">pcs</span></span>
+    </div>
+  </div>
+  <div class="o-unit">
+    {% if o.is_best %}
+      <span class="badge-best">{{ svg.icon('check') }}<span class="i-pl">Najniższa cena za sztukę</span><span class="i-en">Lowest price per piece</span></span>
+    {% endif %}
+    <div class="unit-price">{% if o.currency == 'EUR' %}<span class="approx">≈</span>{% endif %}{{ o.unit_pln|pln }}<small><span class="i-pl"> / szt.</span><span class="i-en"> / pc</span></small></div>
+    {% if o.currency == 'EUR' %}
+      <div class="unit-native">{{ o.unit_native|eur }} <span class="i-pl">/ szt.</span><span class="i-en">/ pc</span></div>
+    {% endif %}
+  </div>
+  <div class="o-total">
+    <span class="lbl"><span class="i-pl">Razem</span><span class="i-en">Total</span></span>
+    <strong>{{ o.total_native|money(o.currency) }}</strong>
+    {% if o.currency == 'EUR' %}<span class="total-pln">≈ {{ o.total_pln|pln }}</span>{% endif %}
+  </div>
+  <div class="o-buy">
+    <a class="btn-buy" href="{{ o.link }}" target="_blank" rel="nofollow sponsored noopener noreferrer">
+      <span class="i-pl">Sprawdź ofertę →</span><span class="i-en">Check offer →</span>
+    </a>
+    {% if o.currency == 'EUR' %}<span class="ship-note"><span class="i-pl">+ ew. wysyłka z DE</span><span class="i-en">+ possible DE shipping</span></span>{% endif %}
+  </div>
+</li>
+{%- endmacro %}
+
+{#- Modellkort på forsiden -------------------------------------------------#}
+{% macro model_card(m) -%}
+<a class="model-card" href="/model/{{ m.slug }}/" data-brand="{{ m.brand.slug }}"
+   style="--accent:{{ m.brand.accent }};--soft:{{ m.brand.accent_soft }}">
+  <div class="mc-art">
+    <span class="brand-badge">{{ m.brand.name }}</span>
+    {{ svg.robot(m.brand.slug) }}
+  </div>
+  <div class="mc-body">
+    <h3>{{ m.name }} <span class="yr">{{ m.year }}</span></h3>
+    <span class="mc-cap"><span class="i-pl">Od … zł za sztukę</span><span class="i-en">From … PLN per piece</span></span>
+    <ul class="mc-parts">
+      {% for p in m.best_by_part %}
+      <li title="{{ p.name_pl }}">
+        {{ svg.part_icon(p.key, 'mini') }}
+        <span class="mp-price">{{ p.unit_pln|pln_short }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <span class="mc-link"><span class="i-pl">Zobacz części i ceny →</span><span class="i-en">See parts &amp; prices →</span></span>
+  </div>
+</a>
+{%- endmacro %}
+
+{#- «Najlepsze okazje»-kort ------------------------------------------------#}
+{% macro deal_card(d) -%}
+<a class="deal-card" href="/model/{{ d.model.slug }}/#{{ d.group.code|lower }}"
+   style="--accent:{{ d.group.brand.accent }};--soft:{{ d.group.brand.accent_soft }}">
+  <div class="dc-art">{{ svg.part_icon(d.group.part.key) }}</div>
+  <div class="dc-body">
+    <span class="dc-save">−{{ d.savings_pct }}%</span>
+    <h3><span class="i-pl">{{ d.group.part.name_pl }}</span><span class="i-en">{{ d.group.part.name_en }}</span> · {{ d.group.brand.name }} {{ d.group.series_label }}</h3>
+    <p class="dc-offer"><span class="store-badge sm" style="--s:{{ d.best.store.color }}">{{ d.best.store.name }}</span> {{ d.best.qty }}&nbsp;<span class="i-pl">szt.</span><span class="i-en">pcs</span></p>
+    <div class="dc-price">
+      <span class="dc-unit">{{ d.best.unit_pln|pln }}<small><span class="i-pl"> / szt.</span><span class="i-en"> / pc</span></small></span>
+      <span class="dc-ref"><span class="i-pl">oryginał:</span><span class="i-en">original:</span> <s>{{ d.ref_unit|pln }}</s></span>
+    </div>
+  </div>
+</a>
+{%- endmacro %}

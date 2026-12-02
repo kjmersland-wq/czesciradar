@@ -1,0 +1,53 @@
+name: Nightly update
+
+on:
+  schedule:
+    - cron: "0 3 * * *"   # hver natt kl. 03:00 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nightly-update
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Build site (seeds data/parts.db if missing)
+        run: python build.py
+        env:
+          EUR_PLN_RATE: ${{ vars.EUR_PLN_RATE }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          AMAZON_PL_TAG: ${{ vars.AMAZON_PL_TAG }}
+          AMAZON_DE_TAG: ${{ vars.AMAZON_DE_TAG }}
+          ALLEGRO_LINK_TEMPLATE: ${{ vars.ALLEGRO_LINK_TEMPLATE }}
+          CENEO_LINK_TEMPLATE: ${{ vars.CENEO_LINK_TEMPLATE }}
+          DEMO_DATA: ${{ vars.DEMO_DATA }}
+
+      - name: Commit data/dist changes
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data dist
+          if git diff --cached --quiet; then
+            echo "Ingen endringer å committe."
+          else
+            git commit -m "chore: nightly build $(date -u +%F)"
+            git push
+          fi
